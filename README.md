@@ -176,6 +176,8 @@ The bot keeps its own activity log in `logs/minestructor.log` (capped at 5 MB) w
 
 Tested heavily: the build and scaffolding-cleanup planners (offline simulations and long in-game builds), legit placement, chest trips, the menus. Tested only briefly or not yet seen running in game: husbandry, every farm type, the out-of-tools stop, the final version of the tree chopper, the final combat footwork and mounted mobs, Hunt hostile mobs, and building a generated medieval house in survival. Project mode as a whole is early access.
 
+Checked in a dev client for this release (26.1.2, flat worlds): the mod loads with its dependencies; all four menu tabs, the Materials screen and the Chop trees setup open and work; Random house designs and places a house; a creative build of a generated house ran for 18 minutes (about 700 blocks, pillars and walking included) with no errors; N stops everything; freecam (J) works with the player outline; Chop trees took three trees, replanted and waited for regrowth; Fight for me equipped the shield, killed two husks at full health and ended by itself. Not checked in this pass: survival builds from chests, scaffolding cleanup at the end of a build, project mode, mining, farming, husbandry, smelting and crafting.
+
 ## Known limitations
 
 - Project mode can't obtain Nether or End blocks, mob-only loot (string, gunpowder, slime balls), fish, or anything needing silk touch or shears. These are listed as "needs you".
