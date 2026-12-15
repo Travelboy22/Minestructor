@@ -1,0 +1,48 @@
+name: Publish to CurseForge
+
+# Run by hand from the Actions tab ("Run workflow") and pick the branch:
+# each branch has its own copy of this file and uploads its own jar
+# (this one: neoforge 26.1.2). The version comes from mod_version in
+# gradle.properties and the file's changelog from CHANGELOG.md, so a new
+# release only needs those two updated.
+# Needs the repository secret CURSEFORGE_TOKEN (a CurseForge author API token)
+# and the project's CurseForge id in curseforge-id below (0 until the project exists).
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+      - name: Read version
+        id: mod
+        run: |
+          echo "id=$(grep '^mod_id=' gradle.properties | cut -d= -f2 | tr -d '\r')" >> "$GITHUB_OUTPUT"
+          echo "version=$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')" >> "$GITHUB_OUTPUT"
+      - name: Upload to CurseForge
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          curseforge-id: 0
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: build/libs/${{ steps.mod.outputs.id }}-${{ steps.mod.outputs.version }}+26.1.2.jar
+          name: Minestructor-${{ steps.mod.outputs.version }}-neoforge-26.1.2.jar
+          version: ${{ steps.mod.outputs.version }}+26.1.2
+          version-type: release
+          changelog-file: CHANGELOG.md
+          loaders: neoforge
+          game-versions: 26.1.2
+          java: 25
+          dependencies: |
+            forgematica(required)
+            mafglib(required)

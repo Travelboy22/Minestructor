@@ -1,0 +1,27 @@
+# Gradle
+/.gradle/
+/build/
+/out/
+
+# Dev runs (game, server, worlds, logs; also eula.txt)
+/run/
+/run-server/
+/run-mp-*/
+/run-gametest/
+/runs/
+*.log
+
+# IDEs
+/.idea/
+*.iml
+*.ipr
+*.iws
+/.vscode/
+/bin/
+.classpath
+.project
+.settings/
+
+# OS
+Thumbs.db
+.DS_Store

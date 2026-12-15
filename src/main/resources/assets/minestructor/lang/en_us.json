@@ -1,0 +1,7 @@
+{
+  "key.category.minestructor.main": "Minestructor",
+  "key.minestructor.menu": "Open Minestructor menu",
+  "key.minestructor.stop": "Stop build (emergency)",
+  "key.minestructor.mouse": "Free the mouse (bot keeps working)",
+  "key.minestructor.freecam": "Freecam: watch the bot (doesn't affect it)"
+}

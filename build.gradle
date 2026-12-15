@@ -1,0 +1,54 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+version = "${mod_version}+${minecraft_version}"
+group = 'net.travelboy.minestructor'
+base.archivesName = mod_id
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+    // Modrinth's Maven: Forgematica, MaFgLib and Foxified Class Tweaker
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    // Baritone API for NeoForge (from Baritone's GitHub releases; not on a Maven): libs/
+    compileOnly files(baritone_jar)
+    runtimeOnly files(baritone_jar)
+    // Forgematica (the NeoForge port of Litematica) and MaFgLib (its MaLiLib port)
+    compileOnly "maven.modrinth:forgematica:${forgematica_version}"
+    runtimeOnly "maven.modrinth:forgematica:${forgematica_version}"
+    compileOnly "maven.modrinth:mafglib:${mafglib_version}"
+    runtimeOnly "maven.modrinth:mafglib:${mafglib_version}"
+    // Foxified Class Tweaker: MaFgLib needs it at runtime
+    runtimeOnly "maven.modrinth:foxifiedclasstweaker:${fct_version}"
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client { client() }
+        configureEach { logLevel = org.slf4j.event.Level.INFO }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def props = [mod_version: mod_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

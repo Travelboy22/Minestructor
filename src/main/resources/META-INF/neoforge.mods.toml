@@ -1,0 +1,52 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="minestructor"
+version="${mod_version}"
+displayName="Minestructor"
+authors="Travelboy22"
+description='''Turns your own character into a builder bot: it builds the selected Litematica (Forgematica) schematic with legit placements, and can play survival on its own until the build is done (project mode, early access). Also chops trees, mines, farms, smelts, crafts, looks after animals and defends itself. Client-only; uses Baritone for pathfinding.'''
+# Client-only: servers neither need nor check it
+displayTest="IGNORE_ALL_VERSION"
+
+[[mixins]]
+config="minestructor.mixins.json"
+
+[[dependencies.minestructor]]
+modId="neoforge"
+type="required"
+versionRange="[26.1.2.95,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.minestructor]]
+modId="minecraft"
+type="required"
+versionRange="[26.1.2]"
+ordering="NONE"
+side="CLIENT"
+
+# Minestructor drives Baritone and reads Litematica placements: without them it can't run, so NeoForge
+# says so on its missing-mods screen instead of crashing. ("baritoe" is the mod id Baritone's own jar declares.)
+[[dependencies.minestructor]]
+modId="baritoe"
+type="required"
+versionRange="[1.18.0,)"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.minestructor]]
+modId="forgematica"
+type="required"
+versionRange="[0.5.1,)"
+ordering="AFTER"
+side="CLIENT"
+
+[[dependencies.minestructor]]
+modId="mafglib"
+type="required"
+versionRange="[0.5.5,)"
+ordering="AFTER"
+side="CLIENT"

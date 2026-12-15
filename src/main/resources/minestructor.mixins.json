@@ -1,0 +1,17 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "net.travelboy.minestructor.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BaritoneFeetMixin",
+    "ScaffoldBreakCostMixin",
+    "CameraFreecamMixin",
+    "GlowFreecamMixin",
+    "KeyFreecamMixin",
+    "MouseFreecamMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
