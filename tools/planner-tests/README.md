@@ -51,14 +51,17 @@ The rules are in `CleanupSolver`'s class comment.
 
 ## Current state (checked 14 Dec 2026)
 
-- **Cleanup solver: all pass.** `SolverTest` every scenario, `Stress` 60 of 60, `Stress2` 300 of 300, `Real` (the real
-  house, all 446 blocks removed) and `Replan`.
-- **Build planner: the replay checker is out of date.** `BuildTest` and `BuildSim` stop with faults such as "break
-  (x,y,z) isn't under the feet at ...". The checker below was written before the planner learned to take temporary
-  dirt down beside and below the bot (dirt steps down, tidy dirt), so it reports those moves as faults. The same
-  faults come out of the original sources, so they are not a porting problem, and in-game builds run fine. Bringing
-  the checker up to date with the planner's current moves is the next job for these tools; until then treat
-  BuildTest and BuildSim results as informational. (`TIDY=0` makes fewer of them fail.)
+Everything passes:
+
+- **Cleanup solver:** `SolverTest` every scenario, `Stress` 60 of 60, `Stress2` 300 of 300, `Real` (the real house,
+  all 446 blocks removed) and `Replan`.
+- **Build planner:** `BuildTest` every named scenario and the real Nice house (3884 of 3924 built, 40 left for the
+  placer); `BuildSim` every named scenario with and without cut-offs, the Nice house in sections (3869 built, and
+  3891 with 84 cut-offs), and 300 random settlements with 0 faults.
+
+The planner also takes its own temporary dirt back down beside and below the bot (supports it no longer needs, and
+tidy dirt). The replay checkers accept such a break only if the block is within reach and in sight from the crouched
+eye and the bot still has a floor afterwards; riding a pillar down is still the block under the feet.
 
 ## Build planner
 

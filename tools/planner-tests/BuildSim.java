@@ -330,8 +330,16 @@ public class BuildSim {
 				int d = x.target();
 				if (st.g[d] != CleanupSolver.DIRT)
 					return "break " + v.p(d) + " isn't dirt";
-				if (d != st.bot - v.layer)
-					return "break " + v.p(d) + " isn't under the feet at " + v.p(st.bot);
+				if (d != st.bot - v.layer) {
+					// Its own temporary dirt nearby, taken back down from where it stands (supports and tidy dirt):
+					// within reach and in sight from the crouched eye, and the bot still standing where it was.
+					if (v.dist(v.x(st.bot) + 0.5, v.eyeY(st.bot), v.z(st.bot) + 0.5, d) > CleanupSolver.REACH || !v.visible(st.bot, d))
+						return "break " + v.p(d) + " out of reach or sight from " + v.p(st.bot);
+					st.g[d] = CleanupSolver.AIR;
+					if (!v.standable(st.bot))
+						return "taking " + v.p(d) + " down left the bot without a floor at " + v.p(st.bot);
+					break;
+				}
 				st.g[d] = CleanupSolver.AIR;
 				int land = v.landing(st.bot);
 				if (land < 0)

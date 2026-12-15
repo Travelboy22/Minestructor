@@ -157,8 +157,16 @@ public class BuildTest {
 					int d = st.target();
 					if (v.g[d] != CleanupSolver.DIRT)
 						return "FAIL step " + k + ": break " + v.p(d) + " isn't dirt";
-					if (d != bot - v.layer)
-						return "FAIL step " + k + ": break " + v.p(d) + " isn't under the feet at " + v.p(bot);
+					if (d != bot - v.layer) {
+						// Its own temporary dirt nearby, taken back down from where it stands (supports and tidy dirt):
+						// within reach and in sight from the crouched eye, and the bot still standing where it was.
+						if (v.dist(v.x(bot) + 0.5, v.eyeY(bot), v.z(bot) + 0.5, d) > CleanupSolver.REACH || !v.visible(bot, d))
+							return "FAIL step " + k + ": break " + v.p(d) + " out of reach or sight from " + v.p(bot);
+						v.g[d] = CleanupSolver.AIR;
+						if (!v.standable(bot))
+							return "FAIL step " + k + ": taking " + v.p(d) + " down left the bot without a floor at " + v.p(bot);
+						continue;
+					}
 					v.g[d] = CleanupSolver.AIR;
 					int land = v.landing(bot);
 					if (land < 0)
