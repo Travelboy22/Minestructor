@@ -49,6 +49,17 @@ named scenario is cleared (the closed room is reported), as are the boxed-in sna
 60 and 300 of 300 random worlds. Reach and sight are checked from the crouched eye (1.27), as the bot breaks crouched.
 The rules are in `CleanupSolver`'s class comment.
 
+## Current state (checked 14 Dec 2026)
+
+- **Cleanup solver: all pass.** `SolverTest` every scenario, `Stress` 60 of 60, `Stress2` 300 of 300, `Real` (the real
+  house, all 446 blocks removed) and `Replan`.
+- **Build planner: the replay checker is out of date.** `BuildTest` and `BuildSim` stop with faults such as "break
+  (x,y,z) isn't under the feet at ...". The checker below was written before the planner learned to take temporary
+  dirt down beside and below the bot (dirt steps down, tidy dirt), so it reports those moves as faults. The same
+  faults come out of the original sources, so they are not a porting problem, and in-game builds run fine. Bringing
+  the checker up to date with the planner's current moves is the next job for these tools; until then treat
+  BuildTest and BuildSim results as informational. (`TIDY=0` makes fewer of them fail.)
+
 ## Build planner
 
 `BuildTest` runs `BuildSolver` (the build planner, which extends `CleanupSolver`) on named scenarios and replays
