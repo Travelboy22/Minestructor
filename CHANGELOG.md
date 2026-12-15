@@ -8,4 +8,4 @@ First release.
 - Survival tab: chop trees, mine, gather, farm (every farm type), husbandry with pens and per-animal rules, smelt, craft, Fight for me and Hunt hostile mobs.
 - Self-defence at all times: shields, critical hits, sweeps, projectile blocking, creeper handling, fight or flee by strength.
 - Smooth, eased camera; "Still" camera mode; freecam (J); free mouse (K); stop everything (N); menu (B).
-- Requires Baritone API for NeoForge 1.18.0, Forgematica 0.5.1+mc26.1.2, MaFgLib 0.5.5+mc26.1.2 and Foxified Class Tweaker 0.1.2. Client-only.
+- Requires Baritone API for NeoForge 1.18.0, Forgematica 0.5.1+mc26.1.2, MaFgLib 0.5.6+mc26.1.2 and Foxified Class Tweaker 0.1.2, on NeoForge 26.1.2.130 or newer. Client-only. Use MaFgLib 0.5.6: 0.5.7 crashes when a second world is opened.

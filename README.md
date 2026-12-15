@@ -11,10 +11,10 @@ Everything is done the way a player would do it. Blocks are placed by looking at
 | Mod | Version | What it's for |
 | --- | --- | --- |
 | Minecraft | 26.1.2 | |
-| NeoForge | 26.1.2.95 or newer | Mod loader |
+| NeoForge | 26.1.2.130 or newer | Mod loader |
 | [Baritone API for NeoForge](https://github.com/cabaletta/baritone/releases/tag/v1.18.0) | 1.18.0 (`baritone-api-neoforge-1.18.0.jar`) | Pathfinding: how the bot walks, climbs and digs |
 | [Forgematica](https://modrinth.com/mod/forgematica) | 0.5.1+mc26.1.2 | The NeoForge port of Litematica: schematics and placements |
-| [MaFgLib](https://modrinth.com/mod/mafglib) | 0.5.5+mc26.1.2 | Library that Forgematica needs |
+| [MaFgLib](https://modrinth.com/mod/mafglib) | 0.5.6+mc26.1.2 | Library that Forgematica needs |
 | [Foxified Class Tweaker](https://modrinth.com/mod/foxifiedclasstweaker) | 0.1.2 | Library that MaFgLib needs |
 
 Use the API build of Baritone (the file with `api` in its name). Minestructor is client-only: servers don't need it. Using it on a multiplayer server may break that server's rules about automation, so check them first.
@@ -176,10 +176,11 @@ The bot keeps its own activity log in `logs/minestructor.log` (capped at 5 MB) w
 
 Tested heavily: the build and scaffolding-cleanup planners (offline simulations and long in-game builds), legit placement, chest trips, the menus. Tested only briefly or not yet seen running in game: husbandry, every farm type, the out-of-tools stop, the final version of the tree chopper, the final combat footwork and mounted mobs, Hunt hostile mobs, and building a generated medieval house in survival. Project mode as a whole is early access.
 
-Checked in a dev client for this release (26.1.2, flat worlds): the mod loads with its dependencies; all four menu tabs, the Materials screen and the Chop trees setup open and work; Random house designs and places a house; a creative build of a generated house ran for 18 minutes (about 700 blocks, pillars and walking included) with no errors; N stops everything; freecam (J) works with the player outline; Chop trees took three trees, replanted and waited for regrowth; Fight for me equipped the shield, killed two husks at full health and ended by itself. Not checked in this pass: survival builds from chests, scaffolding cleanup at the end of a build, project mode, mining, farming, husbandry, smelting and crafting.
+Checked in a dev client for this release (26.1.2, flat worlds): the mod loads with its dependencies; all four menu tabs, the Materials screen and the Chop trees setup open and work; Random house designs and places a house; a creative build of a generated house ran for 18 minutes (about 700 blocks, pillars and walking included) with no errors; N stops everything; freecam (J) works with the player outline; Chop trees took three trees, replanted and waited for regrowth; Fight for me equipped the shield, killed two husks at full health and ended by itself. Rechecked after moving to NeoForge 26.1.2.130 and MaFgLib 0.5.6: loading, every menu tab, switching between four worlds, resuming a half-finished creative build, Random house, Chop trees (with self-defence stepping in and handing back), Fight for me. In that retest Fight for me kept backing away across the flat world for three minutes without finishing two husks (it never took damage); in the first pass it finished them in about a minute and a half. Not checked in this pass: survival builds from chests, scaffolding cleanup at the end of a build, project mode, mining, farming, husbandry, smelting and crafting.
 
 ## Known limitations
 
+- Use MaFgLib 0.5.6. With MaFgLib 0.5.7 the game crashes when a second world is opened in the same session (Minecraft's terrain renderer stops drawing, then "Sampler for Sampler0 has been closed"); 0.5.6 and 0.5.5 work. Found in testing on 14 Dec 2026 with NeoForge 26.1.2.130 and Forgematica 0.5.1.
 - Project mode can't obtain Nether or End blocks, mob-only loot (string, gunpowder, slime balls), fish, or anything needing silk touch or shears. These are listed as "needs you".
 - Locked recipes are crafted by hand in the grid, which servers with `doLimitedCrafting` refuse.
 - Gathering and hunting only see loaded chunks within the search range of the base.

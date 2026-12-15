@@ -17,7 +17,7 @@ config="minestructor.mixins.json"
 [[dependencies.minestructor]]
 modId="neoforge"
 type="required"
-versionRange="[26.1.2.95,)"
+versionRange="[26.1.2.130,)"
 ordering="NONE"
 side="CLIENT"
 
@@ -47,6 +47,6 @@ side="CLIENT"
 [[dependencies.minestructor]]
 modId="mafglib"
 type="required"
-versionRange="[0.5.5,)"
+versionRange="[0.5.6,)"
 ordering="AFTER"
 side="CLIENT"

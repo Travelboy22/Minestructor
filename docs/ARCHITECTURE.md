@@ -14,9 +14,9 @@ builder/survival bot by bridging three things:
 
 | Piece | Role | Version built against |
 |---|---|---|
-| Minecraft / NeoForge | the game | MC 26.1.2, NeoForge 26.1.2.95, Java 25 |
+| Minecraft / NeoForge | the game | MC 26.1.2, NeoForge 26.1.2.130, Java 25 |
 | Baritone (cabaletta, API jar) | pathfinding, mining/clearing, its schematic builder | `baritone-api-neoforge-1.18.0.jar` |
-| Forgematica (Litematica port) + MaFgLib | schematic placements, the "schematic world", material cache | `forgematica-0.5.1+mc26.1.2`, `mafglib-0.5.5+mc26.1.2` (needs FoxifiedClassTweaker 0.1.2) |
+| Forgematica (Litematica port) + MaFgLib | schematic placements, the "schematic world", material cache | `forgematica-0.5.1+mc26.1.2`, `mafglib-0.5.6+mc26.1.2` (needs FoxifiedClassTweaker 0.1.2) |
 
 Main features:
 
