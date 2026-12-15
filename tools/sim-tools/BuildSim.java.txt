@@ -1,0 +1,908 @@
+package net.travelboy.minestructor.bot;
+
+import java.util.*;
+
+/**
+ * The build the way the game runs it: a section at a time (the lowest two unfinished layers, 8x8 columns,
+ * lowest layer first, then the current section, then the nearest), the rest of the build handed to the planner as
+ * "later" blocks, the bot's standing pillars handed from plan to plan, and (with interruptions on) a third of the plans
+ * cut off at a random step (night, eating, a fight, the player) and planned again from wherever the bot is. Every
+ * executed step is checked independently; after every cut-off the bot must still be able to get home.
+ */
+public class BuildSim {
+	static int SECTION = Integer.parseInt(System.getenv().getOrDefault("SEC", "8")), SECY = Integer.parseInt(System.getenv().getOrDefault("SECY", "2"));
+
+	// ---- The clock. Game ticks per step (20 a second), from the code's own timings until the game's step log
+	// (logs/minestructor-steps.csv) gives measured ones. Blocks the plans leave out go to the placer at its measured pace.
+	// Measured in the game (step log, 2026-10-21 21:39-21:44, build): plan 17, walk 7.2 + 6.8/block, place 16-20,
+	// support 18, pillar ~36 for 1-2 blocks; the placer for a block the plan leaves out ~90 (stairs, with clearing).
+	static int[] clsBuilt = new int[4], clsPropped = new int[4];
+	static int supSince = 0, stairShown = 0;
+	static int[] stairWhy = new int[4];
+	static double T_PLAN = 17, T_WALK0 = 7, T_WALK = 7, T_PILLAR0 = 12, T_PILLAR = 12, T_BUILD = 19, T_SUPPORT = 18, T_BREAK = 25, T_PLACER = 90;
+	static long ticks;
+	static int placerBlocks;
+	/** Rounds mode (env ROUNDS): the item of each target (from the world's .items file), what is carried this round. */
+	static Map<Integer, String> itemOf = null;
+	static Map<String, Integer> carried = new HashMap<>();
+	static double roundStart = 0;
+	static int rounds = 0;
+	static double roundOverhead = 0;
+	static double ROUND_TICKS = Double.parseDouble(System.getenv().getOrDefault("ROUND_MIN", "10.5")) * 1200, ROUND_OVERHEAD = Double.parseDouble(System.getenv().getOrDefault("ROUND_OVER", "60")) * 20;
+	static int BATCH = Integer.parseInt(System.getenv().getOrDefault("BATCH", "256"));
+	static double[] byKind = new double[8];
+	static int lastKind = -1;
+
+	static double cost(CleanupSolver.Step x) {
+		return switch (x.kind()) {
+			case CleanupSolver.WALK -> T_WALK0 + T_WALK * (x.path() != null ? x.path().length : 1);
+			case CleanupSolver.PILLAR -> T_PILLAR0 + T_PILLAR * x.height();
+			case BuildSolver.BUILD -> T_BUILD;
+			case BuildSolver.SUPPORT -> T_SUPPORT;
+			case CleanupSolver.BREAK -> T_BREAK;
+			default -> 0;
+		};
+	}
+
+	/** The world as the replay has it. */
+	static byte[] SIM_STAIRS; // Bottom stairs in the sim world
+	static final class State {
+		final int sx, sy, sz;
+		final byte[] g;
+		int bot;
+		final List<int[]> pillars = new ArrayList<>(); // {base, height}
+		final CleanupSolver geo;
+		BuildSolver checker; // Checks the look rules on the same grid
+
+		State(int sx, int sy, int sz, byte[] g, int bot) {
+			this.sx = sx;
+			this.sy = sy;
+			this.sz = sz;
+			this.geo = new CleanupSolver(sx, sy, sz, g, bot, new int[0]);
+			if (SIM_STAIRS == null || SIM_STAIRS.length != sx * sy * sz)
+				SIM_STAIRS = new byte[sx * sy * sz];
+			this.geo.stairs = SIM_STAIRS;
+			this.g = geo.g; // the replay works on the geometry helper's own copy
+			this.bot = bot;
+		}
+	}
+
+	static int sectionKey(CleanupSolver s, int i) {
+		return Math.floorDiv(s.x(i), SECTION) * 100000 + Math.floorDiv(s.z(i), SECTION);
+	}
+
+	static String run(String name, int sx, int sy, int sz, byte[] grid, int start, int[] targets, byte[] codes, boolean interrupt, long seed, boolean print) {
+		return run(name, sx, sy, sz, grid, start, targets, codes, null, interrupt, seed, print);
+	}
+
+	static String run(String name, int sx, int sy, int sz, byte[] grid, int start, int[] targets, byte[] codes, byte[] looks, boolean interrupt, long seed, boolean print) {
+		if (System.getenv("COVER") != null)
+			BuildSolver.COVER_BONUS = Double.parseDouble(System.getenv("COVER"));
+		Map<Integer, Byte> lookOf = new HashMap<>();
+		if (looks != null)
+			for (int i = 0; i < targets.length; i++)
+				if (looks[i] != 0)
+					lookOf.put(targets[i], looks[i]);
+		Random rnd = new Random(seed);
+		State st = new State(sx, sy, sz, grid, start);
+		if (!lookOf.isEmpty()) {
+			st.checker = new BuildSolver(sx, sy, sz, st.g, start, new int[0], new byte[0], new int[0]);
+			int[] lt = new int[lookOf.size()];
+			byte[] lb = new byte[lt.length];
+			int k = 0;
+			for (Map.Entry<Integer, Byte> e : lookOf.entrySet()) {
+				lt[k] = e.getKey();
+				lb[k++] = e.getValue();
+			}
+			st.checker.setLook(lt, lb);
+		}
+		CleanupSolver geo = st.geo;
+		Map<Integer, Byte> want = new HashMap<>();
+		for (int i = 0; i < targets.length; i++)
+			if (st.g[targets[i]] == CleanupSolver.AIR || st.g[targets[i]] == CleanupSolver.WATER)
+				want.put(targets[i], codes[i]);
+		Set<Integer> abandoned = new HashSet<>();
+		int plans = 0, cuts = 0, supports = 0, pillarBlocks = 0, built = 0;
+		long ms = 0;
+		int current = Integer.MIN_VALUE;
+		ticks = 0;
+		placerBlocks = 0;
+		rounds = 0;
+		roundStart = 0;
+		roundOverhead = 0;
+		carried = new HashMap<>();
+		byKind = new double[8];
+		for (int guard = 0; guard < 5000; guard++) {
+			List<Integer> remaining = new ArrayList<>();
+			for (Map.Entry<Integer, Byte> e : want.entrySet())
+				if (st.g[e.getKey()] != e.getValue() && !abandoned.contains(e.getKey()) && (st.g[e.getKey()] == CleanupSolver.AIR || st.g[e.getKey()] == CleanupSolver.WATER))
+					remaining.add(e.getKey());
+			if (remaining.isEmpty())
+				break;
+			if (itemOf != null) { // rounds mode
+				List<Integer> elig = new ArrayList<>();
+				for (int t0 : remaining)
+					if (carried.getOrDefault(itemOf.get(t0), 0) > 0)
+						elig.add(t0);
+				if (rounds == 0 || elig.isEmpty() || ticks - roundStart > ROUND_TICKS) {
+					if (rounds > 0) { // the round ends: pillars come down, home, bed/crafting/chests
+						for (int[] pl : st.pillars) {
+							ticks += pl[1] * T_BREAK;
+							byKind[CleanupSolver.BREAK] += pl[1] * T_BREAK;
+							for (int j = 0; j < pl[1]; j++)
+								if (st.g[geo.up(pl[0], j)] == CleanupSolver.DIRT)
+									st.g[geo.up(pl[0], j)] = CleanupSolver.AIR;
+						}
+						st.pillars.clear();
+						double home = (Math.abs(geo.x(st.bot) - geo.x(start)) + Math.abs(geo.z(st.bot) - geo.z(start)) + Math.abs(geo.y(st.bot) - geo.y(start))) * 1.3 * T_WALK;
+						ticks += 2 * home + ROUND_OVERHEAD; // there and back out
+						byKind[CleanupSolver.WALK] += 2 * home;
+						roundOverhead += ROUND_OVERHEAD;
+						st.bot = start;
+					}
+					rounds++;
+					roundStart = ticks;
+					carried = new HashMap<>();
+					java.util.TreeMap<Integer, List<Integer>> byY = new java.util.TreeMap<>();
+					for (int t0 : remaining)
+						byY.computeIfAbsent(geo.y(t0), k -> new ArrayList<>()).add(t0);
+					int n0 = 0, lowY = byY.firstKey();
+					for (Map.Entry<Integer, List<Integer>> ly : byY.entrySet()) {
+						if (n0 >= BATCH && ly.getKey() > lowY + 1)
+							break;
+						for (int t0 : ly.getValue())
+							carried.merge(itemOf.get(t0), 1, Integer::sum);
+						n0 += ly.getValue().size();
+					}
+					elig.clear();
+					for (int t0 : remaining)
+						if (carried.getOrDefault(itemOf.get(t0), 0) > 0)
+							elig.add(t0);
+				}
+				remaining = elig;
+			}
+			// The section, as BuildController picks it. (the game's planSection, unless OLDSECTIONS is set): only blocks
+			// that can go in now or chain out from one that can (a solid neighbour, then ring by ring through blocks still to
+			// place); the lowest two layers of those, one 8x8 section, plus the chain each hangs from.
+			Map<Integer, Integer> parent = new HashMap<>();
+			int remainingAll = remaining.size();
+			if (System.getenv("OLDSECTIONS") == null) {
+				Set<Integer> rem = new HashSet<>(remaining);
+				Map<Integer, Integer> depth = new HashMap<>();
+				ArrayDeque<Integer> q = new ArrayDeque<>();
+				for (int t : remaining)
+					if (solidNeighbour(st, t, effRule(st, t, lookOf, want))) {
+						depth.put(t, 0);
+						q.add(t);
+					}
+				while (!q.isEmpty()) {
+					int p = q.poll();
+					for (int[] d : CHAIN) {
+						int nx = geo.x(p) + d[0], ny = geo.y(p) + d[1], nz = geo.z(p) + d[2];
+						if (nx < 0 || ny < 0 || nz < 0 || nx >= sx || ny >= sy || nz >= sz)
+							continue;
+						int nb = geo.idx(nx, ny, nz);
+						int rule = rem.contains(nb) ? effRule(st, nb, lookOf, want) : 0;
+						if (rule != 0 && (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) != 1 || !ruleSide(rule, -d[0], -d[1], -d[2])))
+							continue;
+						if (rem.contains(nb) && !depth.containsKey(nb)) {
+							depth.put(nb, depth.get(p) + 1);
+							parent.put(nb, p);
+							q.add(nb);
+						}
+					}
+				}
+				if (depth.isEmpty() && System.getenv("NOEDGESEED") == null) {
+					// Nothing touches anything solid by a face (a stepped roof: each row only meets the one below at
+					// an edge). The planner props such blocks up with dirt itself, so the lowest ones touching something solid
+					// at an edge are given to it, and the rest chain on from them.
+					int lowY = Integer.MAX_VALUE;
+					List<Integer> edge = new ArrayList<>();
+					for (int t : remaining)
+						if (solidEdge(st, t)) {
+							if (geo.y(t) < lowY) {
+								lowY = geo.y(t);
+								edge.clear();
+							}
+							if (geo.y(t) == lowY)
+								edge.add(t);
+						}
+					for (int t : edge) {
+						depth.put(t, 0);
+						q.add(t);
+					}
+					while (!q.isEmpty()) {
+						int p = q.poll();
+						for (int[] d : CHAIN) {
+							int nx = geo.x(p) + d[0], ny = geo.y(p) + d[1], nz = geo.z(p) + d[2];
+							if (nx < 0 || ny < 0 || nz < 0 || nx >= sx || ny >= sy || nz >= sz)
+								continue;
+							int nb = geo.idx(nx, ny, nz);
+							int rule = rem.contains(nb) ? effRule(st, nb, lookOf, want) : 0;
+							if (rule != 0 && (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) != 1 || !ruleSide(rule, -d[0], -d[1], -d[2])))
+								continue;
+							if (rem.contains(nb) && !depth.containsKey(nb)) {
+								depth.put(nb, depth.get(p) + 1);
+								parent.put(nb, p);
+								q.add(nb);
+							}
+						}
+					}
+				}
+				if (depth.isEmpty()) {
+					if (System.getenv("ABDEBUG") != null) { { int lo = remaining.get(0); for (int t : remaining) if (geo.y(t) < geo.y(lo)) lo = t; System.out.println("    lowest remaining " + geo.p(lo)); int t0 = lo; for (int yy = 0; yy <= geo.y(t0); yy++) { int c = geo.idx(geo.x(t0), yy, geo.z(t0)); System.out.println("    col y" + yy + " g " + st.g[c] + (want.containsKey(c) ? " want " + want.get(c) : "") + (abandoned.contains(c) ? " ABANDONED" : "") + (remaining.contains(c) ? " rem" : "")); } } System.out.println("  ABANDON nothing-chains: " + remaining.size() + " blocks, e.g. " + geo.p(remaining.get(0)) + " code " + want.get(remaining.get(0))); for (int t : remaining.subList(0, Math.min(12, remaining.size()))) { StringBuilder nb = new StringBuilder(); for (int[] d : new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}) { int nx=geo.x(t)+d[0],ny=geo.y(t)+d[1],nz=geo.z(t)+d[2]; nb.append(nx<0||ny<0||nz<0||nx>=sx||ny>=sy||nz>=sz?"X":String.valueOf(st.g[geo.idx(nx,ny,nz)])).append(abandoned.contains(geo.idx(nx,ny,nz))?"a":"").append(want.containsKey(geo.idx(nx,ny,nz))?"w":"").append(' ');} System.out.println("    " + geo.p(t) + " nb " + nb); } }
+					abandoned.addAll(remaining); // nothing can go in: the game's placer and dirt supports
+					placerBlocks += remaining.size();
+					ticks += (long) (T_PLACER * remaining.size());
+					continue;
+				}
+				remaining = new ArrayList<>(depth.keySet());
+				final Map<Integer, Integer> dep = depth;
+				remaining.sort(Comparator.comparingInt(dep::get));
+			}
+			int minY = Integer.MAX_VALUE;
+			for (int t : remaining)
+				minY = Math.min(minY, geo.y(t));
+			final int my = minY;
+			Map<Integer, List<Integer>> bySec = new LinkedHashMap<>();
+			for (int t : remaining)
+				if (geo.y(t) <= minY + SECY - 1)
+					bySec.computeIfAbsent(sectionKey(geo, t), k -> new ArrayList<>()).add(t);
+			int bestSec = Integer.MIN_VALUE;
+			double bestD = Double.MAX_VALUE;
+			for (Map.Entry<Integer, List<Integer>> e : bySec.entrySet()) {
+				boolean low = e.getValue().stream().anyMatch(t -> geo.y(t) == my);
+				double d = Double.MAX_VALUE;
+				for (int t : e.getValue())
+					d = Math.min(d, Math.abs(geo.x(t) - geo.x(st.bot)) + Math.abs(geo.z(t) - geo.z(st.bot)));
+				double score = (low ? 0 : 1e9) + (e.getKey() == current ? -1 : d);
+				if (score < bestD) {
+					bestD = score;
+					bestSec = e.getKey();
+				}
+			}
+			current = bestSec;
+			List<Integer> section = bySec.get(bestSec);
+			if (section.size() < 6 && System.getenv("NO248") == null) {
+				section = new ArrayList<>(section);
+				Set<Integer> have = new HashSet<>(section);
+				final int bs = bestSec;
+				List<Integer> more = new ArrayList<>();
+				for (int t : remaining)
+					if (!have.contains(t) && sectionKey(geo, t) == bs && geo.y(t) <= minY + 5)
+						more.add(t);
+				more.sort(Comparator.comparingInt(geo::y));
+				for (int i = 0; i < more.size() && section.size() < 12; i++)
+					section.add(more.get(i));
+			}
+			if (!lookOf.isEmpty() && System.getenv("ANYSIDE") == null)
+				section = oneSide(st, section, lookOf);
+			if (!parent.isEmpty()) { // With the chain each block hangs from, solid end first
+				LinkedHashSet<Integer> withChain = new LinkedHashSet<>();
+				for (int t : section)
+					for (Integer p = t; p != null && withChain.add(p);)
+						p = parent.get(p);
+				section = new ArrayList<>(withChain);
+			}
+			Set<Integer> secSet = new HashSet<>(section);
+			int[] tg = section.stream().mapToInt(Integer::intValue).toArray();
+			byte[] cd = new byte[tg.length];
+			for (int i = 0; i < tg.length; i++)
+				cd[i] = want.get(tg[i]);
+			// Later: every build block still to place that isn't in this section (the ones left for Baritone too).
+			List<Integer> lat = new ArrayList<>();
+			for (Map.Entry<Integer, Byte> e : want.entrySet())
+				if (!secSet.contains(e.getKey()) && st.g[e.getKey()] != e.getValue() && (st.g[e.getKey()] == CleanupSolver.AIR || st.g[e.getKey()] == CleanupSolver.WATER))
+					lat.add(e.getKey());
+			int[] later = lat.stream().mapToInt(Integer::intValue).toArray();
+			boolean last = remainingAll == section.size();
+			BuildSolver s = new BuildSolver(sx, sy, sz, st.g, st.bot, tg, cd, new int[0], later);
+			s.setStairs(SIM_STAIRS);
+			if (!lookOf.isEmpty()) {
+				byte[] lk = new byte[tg.length];
+				for (int i = 0; i < tg.length; i++)
+					lk[i] = lookOf.getOrDefault(tg[i], (byte) 0);
+				s.setLook(tg, lk);
+			}
+			for (int[] pl : st.pillars)
+				s.addOwnPillar(pl[0], pl[1]);
+			if (System.getenv("PLAN") != null && Integer.parseInt(System.getenv("PLAN")) == plans + 1)
+				System.out.println("plan " + (plans + 1) + " starts at " + geo.p(st.bot) + " home " + canGetHome(st) + " pillars " + st.pillars.size() + " section " + section.size() + " last " + last);
+			CleanupSolver.debug = System.getenv("PLAN") != null && Integer.parseInt(System.getenv("PLAN")) == plans + 1;
+			if (System.getenv("DUMPPLAN") != null && Integer.parseInt(System.getenv("DUMPPLAN")) == plans + 1)
+				dumpPlan(sx, sy, sz, st.g, st.bot, tg, cd, lookOf, later, st.pillars, last);
+			CleanupSolver.Result r = s.solveBuild(20000, last);
+			CleanupSolver.debug = false;
+			plans++;
+			ms += r.millis();
+			if (System.getenv("SECDEBUG") != null)
+				System.out.println("plan " + plans + " section " + tg.length + " remaining " + remainingAll + " ms " + r.millis() + " steps " + r.steps().size() + " left " + r.skipped().length);
+			ticks += T_PLAN;
+			if (s.startedHome)
+				st.pillars.clear(); // as BuildRunner does: back home, the old pillars are just climbing dirt
+			List<CleanupSolver.Step> steps = r.steps();
+			int upto = steps.size();
+			if (interrupt && !steps.isEmpty() && rnd.nextInt(3) == 0) {
+				upto = 1 + rnd.nextInt(steps.size());
+				cuts++;
+			}
+			int before = built;
+			lastKind = -1;
+			for (int k = 0; k < upto; k++) {
+				CleanupSolver.Step x = steps.get(k);
+				String err = apply(st, want, x);
+				if (err != null)
+					return report(print, name, "FAIL plan " + plans + " step " + (k + 1) + ": " + err, targets.length, built, abandoned.size(), plans, cuts, supports, pillarBlocks, ms);
+				if (System.getenv("PLAN") != null && Integer.parseInt(System.getenv("PLAN")) == plans)
+					System.out.println("  step " + (k + 1) + " kind " + x.kind() + " t " + (x.target() >= 0 ? geo.p(x.target()) : "-") + " at " + geo.p(x.stand()) + " h " + x.height()
+							+ " -> bot " + geo.p(st.bot) + " home " + canGetHome(st) + " pillars " + st.pillars.size());
+				double cx = cost(x);
+				if (x.kind() == CleanupSolver.WALK && lastKind == CleanupSolver.WALK)
+					cx -= T_WALK0; // The game joins walks that follow each other into one
+				lastKind = x.kind();
+				ticks += cx;
+				byKind[x.kind()] += cx;
+				if (x.kind() == BuildSolver.BUILD) {
+					built++;
+					if (itemOf != null)
+						carried.merge(itemOf.get(x.target()), -1, Integer::sum);
+					int lk = lookOf.getOrDefault(x.target(), (byte) 0);
+					int cls = (lk & 7) != 0 ? 0 : (lk & 96) != 0 ? 1 : (lk & 24) != 0 ? 2 : 3; // stair / log / slab / plain
+					clsBuilt[cls]++;
+					if (supSince > 0) {
+						clsPropped[cls]++;
+						if (cls == 0) { // study: the spot it would stand on (down-slope, one lower) - there, coming, or never
+							int fc = lk & 7;
+							int ox = fc == 2 ? -1 : fc == 4 ? 1 : 0, oz = fc == 1 ? 1 : fc == 3 ? -1 : 0; // opposite of the facing
+							int dn = geo.idx(geo.x(x.target()) + ox, geo.y(x.target()) - 1, geo.z(x.target()) + oz);
+							int lvl = geo.idx(geo.x(x.target()) + ox, geo.y(x.target()), geo.z(x.target()) + oz);
+							boolean wantDn = want.containsKey(dn), builtDn = wantDn && st.g[dn] == want.get(dn);
+							boolean solidDn = st.g[dn] == CleanupSolver.SOLID || st.g[dn] == CleanupSolver.HALF;
+							int why = st.g[lvl] != CleanupSolver.AIR && st.g[lvl] != CleanupSolver.DIRT ? 3 : wantDn && !builtDn ? 0 : solidDn ? 1 : 2;
+							stairWhy[why]++;
+						}
+						if (cls == 0 && System.getenv("STAIRDEBUG") != null && stairShown++ < 25) {
+							StringBuilder nb = new StringBuilder();
+							for (int[] d : new int[][] { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, -1, 0 }, { 0, 1, 0 } }) {
+								int nx = geo.x(x.target()) + d[0], ny = geo.y(x.target()) + d[1], nz = geo.z(x.target()) + d[2];
+								int n = geo.idx(nx, ny, nz);
+								nb.append(st.g[n]).append(want.containsKey(n) ? "w" + lookOf.getOrDefault(n, (byte) 0) : "").append(' ');
+							}
+							System.out.println("  PROPPED STAIR plan " + plans + " " + geo.p(x.target()) + " look " + lk + " from " + geo.p(x.stand()) + " supports " + supSince + " nb(+x -x +z -z -y +y) " + nb);
+						}
+					}
+					supSince = 0;
+				}
+				if (x.kind() == BuildSolver.SUPPORT) {
+					supports++;
+					supSince++;
+				}
+				if (x.kind() == CleanupSolver.PILLAR)
+					pillarBlocks += x.height();
+			}
+			if (upto < steps.size() && !canGetHome(st) && System.getenv("PLAN") != null) {
+				BuildSolver q = new BuildSolver(st.sx, st.sy, st.sz, st.g, st.bot, new int[0], new byte[0], new int[0]);
+				q.computeHome();
+				for (int[] pl : st.pillars)
+					q.addOwnPillar(pl[0], pl[1]);
+				q.computeGround();
+				q.bfs(q.bot);
+				System.out.println("  anchor " + geo.p(q.anchor) + " ground " + q.ground.cardinality() + " stack " + q.stack.size() + " walk area " + q.standList.length);
+				q.escapeBudget = 1_000_000;
+				System.out.println("  escapeFrom alone: " + q.escapeFrom(q.bot, 0));
+				// the planner's own anchor rule
+				BuildSolver q2 = new BuildSolver(st.sx, st.sy, st.sz, st.g, st.bot, tg, cd, new int[0], later);
+				q2.computeHome(); q2.fixAnchor();
+				for (int[] pl : st.pillars) q2.addOwnPillar(pl[0], pl[1]);
+				q2.computeGround(); q2.bfs(q2.bot);
+				System.out.println("  with the planner's anchor " + geo.p(q2.anchor) + ": safe " + q2.safeNow() + " ground " + q2.ground.cardinality());
+			}
+			if (upto < steps.size() && !canGetHome(st))
+				return report(print, name, "FAIL cut off after plan " + plans + " step " + upto + ": the bot can't get home from " + geo.p(st.bot), targets.length, built, abandoned.size(),
+						plans, cuts, supports, pillarBlocks, ms);
+			if (built == before && upto == steps.size()) {
+				// The plan placed nothing of this section: the game leaves these to Baritone and the placer.
+				if (System.getenv("ABDEBUG") != null) System.out.println("  ABANDON plan " + plans + " placed nothing: section " + section.size() + " skipped " + java.util.Arrays.toString(java.util.Arrays.copyOf(r.skipped(), Math.min(5, r.skipped().length))) + " timedOut " + r.timedOut() + " stranded " + r.stranded());
+				abandoned.addAll(section);
+				placerBlocks += section.size();
+				ticks += (long) (T_PLACER * section.size());
+			}
+		}
+		dirtLeft = 0;
+		for (byte b0 : st.g)
+			if (b0 == CleanupSolver.DIRT)
+				dirtLeft++;
+		if (!canGetHome(st))
+			return report(print, name, "FAIL ends where it can't get home: " + geo.p(st.bot), targets.length, built, abandoned.size(), plans, cuts, supports, pillarBlocks, ms);
+		int left = 0;
+		for (Map.Entry<Integer, Byte> e : want.entrySet())
+			if (st.g[e.getKey()] != e.getValue())
+				left++;
+		dirtLeft = 0;
+		for (byte b : st.g)
+			if (b == CleanupSolver.DIRT)
+				dirtLeft++;
+		return report(print, name, left == 0 ? "OK, all built" : "OK, " + left + " left for Baritone/the placer", targets.length, built, left, plans, cuts, supports, pillarBlocks, ms);
+	}
+
+	static int dirtLeft = 0, picked = 0;
+	/** Measured in the game, 22 Oct 12:21: the mid-build cleanup took ~100 dirt blocks down in 4 minutes. */
+	static double T_CLEAN = Double.parseDouble(System.getenv().getOrDefault("TCLEAN", "48"));
+
+	static String report(boolean print, String name, String verdict, int total, int built, int left, int plans, int cuts, int supports, int pillarBlocks, long ms) {
+		double min = ticks / 20.0 / 60.0;
+		double clean = dirtLeft * T_CLEAN / 1200.0;
+		String line = String.format("%-30s blocks %5d | built %5d left %4d | plans %4d (cut off %3d) | supports %3d pillarBlocks %4d | %6d ms | %5.1f min %5.1f/min | dirt left %4d (+%4.1f min) = %5.1f min | picked up %d | %s", name, total, built, left, plans, cuts,
+				supports, pillarBlocks, ms, min, min > 0 ? (built + placerBlocks) / min : 0, dirtLeft, clean, min + clean, picked, verdict);
+		picked = 0;
+		if (System.getenv("PUDEBUG") != null) System.out.println("  dirt by origin (in plans, before choosing): support/build " + BuildSolver.SUP[0] + " stepDown " + BuildSolver.SUP[1] + " bridge " + BuildSolver.SUP[2] + " stairStep " + BuildSolver.SUP[3] + " stairFill " + BuildSolver.SUP[4]); if (System.getenv("PUDEBUG") != null) System.out.println("  pickup: candidates " + BuildSolver.PU[0] + " own/under " + BuildSolver.PU[1] + " needed " + BuildSolver.PU[2] + " out of reach/sight " + BuildSolver.PU[3] + " unsafe " + BuildSolver.PU[4] + " done " + BuildSolver.PU[5]);
+		if (print) {
+			System.out.println(line);
+			if (itemOf != null)
+				System.out.printf("  rounds %d (overhead %.1f min)%n", rounds, roundOverhead / 1200);
+			System.out.printf("  propped/built: stairs %d/%d  logs %d/%d  slabs %d/%d  plain %d/%d%n", clsPropped[0], clsBuilt[0], clsPropped[1], clsBuilt[1], clsPropped[2], clsBuilt[2], clsPropped[3], clsBuilt[3]);
+			System.out.printf("  propped stairs: down-slope spot still to build %d, there %d, never there %d, spot blocked %d%n", stairWhy[0], stairWhy[1], stairWhy[2], stairWhy[3]);
+			java.util.Arrays.fill(stairWhy, 0);
+			java.util.Arrays.fill(clsBuilt, 0);
+			java.util.Arrays.fill(clsPropped, 0);
+			if (System.getenv("TIMES") != null)
+				System.out.printf("   time (min): plan %.1f walk %.1f pillar %.1f build %.1f support %.1f break %.1f placer %.1f (%d blocks)%n", 0.0, byKind[1] / 1200, byKind[2] / 1200, byKind[4] / 1200,
+						byKind[5] / 1200, byKind[0] / 1200, placerBlocks * T_PLACER / 1200, placerBlocks);
+		}
+		return verdict;
+	}
+
+	/** One step on the replay's world, checked; null if fine. */
+	static String apply(State st, Map<Integer, Byte> want, CleanupSolver.Step x) {
+		CleanupSolver v = st.geo;
+		switch (x.kind()) {
+			case CleanupSolver.WALK -> {
+				int[] path = x.path() != null ? x.path() : new int[] { x.stand() };
+				for (int p : path) {
+					if (p == st.bot)
+						continue;
+					if (path.length == 1 && !v.standable(st.bot) && v.standable(p)) {
+						st.bot = p; // the plan's first hop off a spot that isn't one to stand on (the runner walks it)
+						continue;
+					}
+					if (!CleanupSolver.contains(v.moves(st.bot), p))
+						return "walk " + v.p(st.bot) + " -> " + v.p(p) + " isn't a move";
+					st.bot = p;
+				}
+				if (st.bot != x.stand())
+					return "walk ended at " + v.p(st.bot) + " not " + v.p(x.stand());
+			}
+			case CleanupSolver.PILLAR -> {
+				if (st.bot != x.stand())
+					return "pillar at " + v.p(x.stand()) + " but bot at " + v.p(st.bot);
+				for (int j = 0; j <= x.height() + 1; j++) {
+					int c = v.up(x.stand(), j);
+					if (!v.passable(v.x(c), v.y(c), v.z(c)))
+						return "pillar column blocked at " + v.p(c);
+					if (want.containsKey(c) && st.g[c] != want.get(c) && j < x.height())
+						return "pillar through a build block still to place " + v.p(c);
+				}
+				for (int j = 0; j < x.height(); j++)
+					st.g[v.up(x.stand(), j)] = CleanupSolver.DIRT;
+				st.pillars.add(new int[] { x.stand(), x.height() });
+				st.bot = v.up(x.stand(), x.height());
+			}
+			case BuildSolver.BUILD, BuildSolver.SUPPORT -> {
+				int p = x.target();
+				boolean support = x.kind() == BuildSolver.SUPPORT;
+				if (support == want.containsKey(p))
+					return (support ? "support on a build spot " : "not a build block ") + v.p(p);
+				if (!v.passable(v.x(p), v.y(p), v.z(p)))
+					return v.p(p) + " isn't empty";
+				if (st.bot != x.stand())
+					return "place from " + v.p(x.stand()) + " but bot at " + v.p(st.bot);
+				boolean ruled = st.checker != null && !support && st.checker.look[p] != 0;
+				if (ruled) {
+					System.arraycopy(st.g, 0, st.checker.g, 0, st.g.length);
+					if (!st.checker.canPlaceFrom(st.bot, p))
+						return "can't turn " + v.p(p) + " right from " + v.p(st.bot) + " (look rule " + st.checker.look[p] + ")";
+				} else if (!v.canPlaceFrom(st.bot, p))
+					return "can't place " + v.p(p) + " from " + v.p(st.bot) + " (reach/sight/support)";
+				st.g[p] = support ? CleanupSolver.DIRT : want.get(p);
+				if (!support && st.checker != null && st.checker.look != null && (st.checker.look[p] & 8) != 0 && (st.checker.look[p] & 7) != 0)
+					SIM_STAIRS[p] = (byte) (st.checker.look[p] & 7);
+				if (!v.standable(st.bot))
+					return "placing " + v.p(p) + " left the bot inside a block";
+			}
+			case CleanupSolver.BREAK -> {
+				int d = x.target();
+				if (st.g[d] != CleanupSolver.DIRT)
+					return "break " + v.p(d) + " isn't dirt";
+				if (d != st.bot - v.layer) {
+					// A support taken back down from where it stands: in reach and in sight
+					if (v.dist(v.x(st.bot) + 0.5, v.eyeY(st.bot), v.z(st.bot) + 0.5, d) > CleanupSolver.REACH + 0.01 || !v.visible(st.bot, d))
+						return "break " + v.p(d) + " isn't under the feet at " + v.p(st.bot) + " nor in reach and sight";
+					st.g[d] = CleanupSolver.AIR;
+					picked++;
+					break;
+				}
+				st.g[d] = CleanupSolver.AIR;
+				int land = v.landing(st.bot);
+				if (land < 0)
+					return "fall of more than 3 from " + v.p(st.bot);
+				st.bot = land;
+				// The bot's own pillar got a block shorter.
+				for (int i = st.pillars.size() - 1; i >= 0; i--) {
+					int[] pl = st.pillars.get(i);
+					if (v.up(pl[0], pl[1] - 1) == d) {
+						if (--pl[1] <= 0)
+							st.pillars.remove(i);
+						break;
+					}
+				}
+			}
+			default -> {
+				return "unknown step kind " + x.kind();
+			}
+		}
+		return null;
+	}
+
+	/** The chain neighbours: the six faces, plus (unless FACECHAIN) the twelve edge neighbours (a temporary support bridges those). */
+	static final int[][] CHAIN;
+	static {
+		java.util.List<int[]> l = new java.util.ArrayList<>();
+		for (int dx = -1; dx <= 1; dx++)
+			for (int dy = -1; dy <= 1; dy++)
+				for (int dz = -1; dz <= 1; dz++) {
+					int n = Math.abs(dx) + Math.abs(dy) + Math.abs(dz);
+					if (n == 1 || (n == 2 && System.getenv("FACECHAIN") == null))
+						l.add(new int[] { dx, dy, dz });
+				}
+		CHAIN = l.toArray(new int[0][]);
+	}
+
+	/** Writes a plan's input as an MSB3 file (origin 0 0 0) for Replay. */
+	static void dumpPlan(int sx, int sy, int sz, byte[] g, int bot, int[] tg, byte[] cd, Map<Integer, Byte> lookOf, int[] later, List<int[]> pillars, boolean home) {
+		try (java.io.DataOutputStream o = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.util.zip.GZIPOutputStream(new java.io.FileOutputStream("simplan.bin.gz"))))) {
+			o.writeBytes("MSB3");
+			for (int v : new int[] { sx, sy, sz, 0, 0, 0 })
+				o.writeInt(v);
+			java.util.function.IntConsumer pos = i -> {
+				try {
+					o.writeInt(i % sx);
+					o.writeInt(i / (sx * sz));
+					o.writeInt((i / sx) % sz);
+				} catch (java.io.IOException e) {
+					throw new RuntimeException(e);
+				}
+			};
+			pos.accept(bot);
+			o.writeInt(tg.length);
+			for (int k = 0; k < tg.length; k++) {
+				pos.accept(tg[k]);
+				o.writeByte(cd[k]);
+				o.writeByte(lookOf.getOrDefault(tg[k], (byte) 0));
+			}
+			o.write(g);
+			o.writeInt(0);
+			o.writeInt(later.length);
+			for (int l : later)
+				pos.accept(l);
+			o.writeInt(pillars.size());
+			for (int[] pl : pillars) {
+				pos.accept(pl[0]);
+				o.writeInt(pl[1]);
+			}
+			o.writeByte(home ? 1 : 0);
+			o.writeUTF("from BuildSim");
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		System.out.println("dumped plan to simplan.bin.gz");
+	}
+
+	/** Of a section, the stairs placed from one side (the side nearest the bot) and everything else. */
+	static List<Integer> oneSide(State st, List<Integer> section, Map<Integer, Byte> lookOf) {
+		CleanupSolver v = st.geo;
+		int[][] dir = { {}, { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+		Map<Integer, Integer> best = new HashMap<>();
+		for (int t : section) {
+			int f = lookOf.getOrDefault(t, (byte) 0) & 7;
+			if (f == 0)
+				continue;
+			int d = Math.abs(v.x(t) - 2 * dir[f][0] - v.x(st.bot)) + Math.abs(v.z(t) - 2 * dir[f][1] - v.z(st.bot)) + Math.abs(v.y(t) - v.y(st.bot));
+			best.merge(f, d, Math::min);
+		}
+		if (best.size() <= 1)
+			return section;
+		int side = best.entrySet().stream().min(Map.Entry.comparingByValue()).get().getKey();
+		List<Integer> out = new ArrayList<>();
+		for (int t : section) {
+			int f = lookOf.getOrDefault(t, (byte) 0) & 7;
+			if (f == 0 || f == side)
+				out.add(t);
+		}
+		return out;
+	}
+
+	/** The game's BuildController.ruleSide. */
+	static boolean ruleSide(int rule, int dx, int dy, int dz) {
+		int axis = (rule & 96) >> 5;
+		if (axis != 0 && (axis == 1 ? dx : axis == 2 ? dy : dz) == 0)
+			return false;
+		if ((rule & 8) != 0 && dy == 1)
+			return false;
+		return (rule & 16) == 0 || dy != -1;
+	}
+
+	/** T's click rule, or 0 when nothing it could go against is or will ever be there (the planner props it up). */
+	static int effRule(State st, int t, Map<Integer, Byte> lookOf, Map<Integer, Byte> want) {
+		int rule = lookOf.getOrDefault(t, (byte) 0);
+		if (rule == 0)
+			return 0;
+		CleanupSolver v = st.geo;
+		for (int[] d : new int[][] { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }) {
+			if (!ruleSide(rule, d[0], d[1], d[2]))
+				continue;
+			int nx = v.x(t) + d[0], ny = v.y(t) + d[1], nz = v.z(t) + d[2];
+			if (nx < 0 || ny < 0 || nz < 0 || nx >= st.sx || ny >= st.sy || nz >= st.sz)
+				continue;
+			int n = v.idx(nx, ny, nz);
+			byte c = st.g[n];
+			if (c == CleanupSolver.SOLID || c == CleanupSolver.DIRT || c == CleanupSolver.HALF || c == CleanupSolver.FENCE || c == CleanupSolver.DOOR || want.containsKey(n))
+				return rule;
+		}
+		return 0;
+	}
+
+	/** Something solid along one of the 12 edges of {@code t} (a dirt prop between can join them). */
+	static boolean solidEdge(State st, int t) {
+		CleanupSolver v = st.geo;
+		for (int[] d : CHAIN) {
+			if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) != 2)
+				continue;
+			int nx = v.x(t) + d[0], ny = v.y(t) + d[1], nz = v.z(t) + d[2];
+			if (nx < 0 || ny < 0 || nz < 0 || nx >= st.sx || ny >= st.sy || nz >= st.sz)
+				continue;
+			byte c = st.g[v.idx(nx, ny, nz)];
+			if (c == CleanupSolver.SOLID || c == CleanupSolver.DIRT || c == CleanupSolver.HALF)
+				return true;
+		}
+		return false;
+	}
+
+	static boolean solidNeighbour(State st, int t, int rule) {
+		CleanupSolver v = st.geo;
+		for (int[] d : new int[][] { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } }) {
+			if (rule != 0 && !ruleSide(rule, d[0], d[1], d[2]))
+				continue;
+			int nx = v.x(t) + d[0], ny = v.y(t) + d[1], nz = v.z(t) + d[2];
+			if (nx < 0 || ny < 0 || nz < 0 || nx >= st.sx || ny >= st.sy || nz >= st.sz)
+				continue;
+			byte c = st.g[v.idx(nx, ny, nz)];
+			if (c == CleanupSolver.SOLID || c == CleanupSolver.DIRT || c == CleanupSolver.HALF || c == CleanupSolver.FENCE || c == CleanupSolver.DOOR)
+				return true;
+		}
+		return false;
+	}
+
+	/** From where it is, can the bot get home (walk, ride its own pillars, break its own dirt underfoot)? */
+	static boolean canGetHome(State st) {
+		BuildSolver s = new BuildSolver(st.sx, st.sy, st.sz, st.g, st.bot, new int[0], new byte[0], new int[0]);
+		s.setStairs(SIM_STAIRS); // Down the stairs
+		s.computeHome();
+		for (int[] pl : st.pillars)
+			s.addOwnPillar(pl[0], pl[1]);
+		s.computeGround();
+		s.bfs(s.bot);
+		if (s.safeNow())
+			return true;
+		s.escapeLimit = 1_000_000; // The planner's budget said no: a thorough look before calling it a fault
+		s.computeGround();
+		s.bfs(s.bot);
+		boolean thorough = s.safeNow();
+		if (thorough)
+			budgetFalseAlarms++;
+		return thorough;
+	}
+
+	static int budgetFalseAlarms = 0;
+
+	// ------------------------------------------------------------------ worlds
+
+	static void named(boolean interrupt) {
+		System.out.println("== named scenarios, sections" + (interrupt ? ", with cut-offs" : ""));
+		BuildTest.world(30, 24, 30);
+		BuildTest.house(10, 10, 16, 16, 1, 4, 13, true);
+		go("hut 7x7, door, flat roof", BuildTest.idx(5, 1, 5), interrupt, 1);
+		BuildTest.world(30, 24, 30);
+		BuildTest.house(8, 8, 16, 16, 1, 8, 12, true);
+		for (int x = 9; x <= 15; x++)
+			for (int z = 9; z <= 15; z++)
+				BuildTest.want(x, 5, z, CleanupSolver.SOLID);
+		go("two storeys, no stairs", BuildTest.idx(3, 1, 3), interrupt, 2);
+		BuildTest.world(20, 30, 20);
+		for (int y = 1; y <= 15; y++)
+			for (int x = 8; x <= 10; x++)
+				for (int z = 8; z <= 10; z++)
+					BuildTest.want(x, y, z, CleanupSolver.SOLID);
+		go("solid tower 3x3x15", BuildTest.idx(3, 1, 3), interrupt, 3);
+		BuildTest.world(40, 30, 34);
+		BuildTest.house(8, 8, 22, 18, 1, 6, 15, false);
+		for (int k = 0; k <= 5; k++)
+			for (int x = 8 + k; x <= 22 - k; x++)
+				for (int z = 8; z <= 18; z++)
+					if (x == 8 + k || x == 22 - k || k == 5)
+						BuildTest.want(x, 7 + k, z, CleanupSolver.SOLID);
+		go("house 15x11, stepped gable roof", BuildTest.idx(3, 1, 3), interrupt, 4);
+		BuildTest.world(30, 20, 30);
+		BuildTest.house(10, 10, 16, 16, 1, 4, -1, true);
+		go("closed box, bot starts inside", BuildTest.idx(13, 1, 13), interrupt, 5);
+		BuildTest.world(36, 22, 36);
+		BuildTest.house(6, 6, 14, 14, 1, 5, 10, true);
+		BuildTest.house(20, 20, 28, 28, 1, 5, 24, true);
+		BuildTest.house(6, 20, 14, 28, 1, 9, 10, true);
+		go("three houses", BuildTest.idx(17, 1, 17), interrupt, 6);
+	}
+
+	static String go(String name, int start, boolean interrupt, long seed) {
+		int[] t = BuildTest.targets.stream().mapToInt(Integer::intValue).toArray();
+		byte[] c = new byte[BuildTest.codes.size()];
+		for (int i = 0; i < c.length; i++)
+			c[i] = BuildTest.codes.get(i);
+		return run(name, BuildTest.SX, BuildTest.SY, BuildTest.SZ, BuildTest.g, start, t, c, interrupt, seed, true);
+	}
+
+	/** A random little settlement: houses of random size and height, some with floors, roofs (flat or stepped), towers. */
+	static String randomWorld(long seed, boolean print) {
+		Random r = new Random(seed);
+		BuildTest.world(44, 30, 44);
+		int houses = 1 + r.nextInt(3);
+		List<int[]> boxes = new ArrayList<>();
+		for (int h = 0; h < houses; h++) {
+			for (int tries = 0; tries < 20; tries++) {
+				int w = 4 + r.nextInt(9), d = 4 + r.nextInt(9), x0 = 4 + r.nextInt(44 - 8 - w), z0 = 4 + r.nextInt(44 - 8 - d);
+				boolean clash = false;
+				for (int[] b : boxes)
+					if (x0 <= b[2] + 3 && x0 + w >= b[0] - 3 && z0 <= b[3] + 3 && z0 + d >= b[1] - 3)
+						clash = true;
+				if (clash)
+					continue;
+				boxes.add(new int[] { x0, z0, x0 + w, z0 + d });
+				int kind = r.nextInt(4), y1 = 2 + r.nextInt(7);
+				if (kind == 3 && w <= 6 && d <= 6) { // a solid tower
+					for (int y = 1; y <= 4 + r.nextInt(10); y++)
+						for (int x = x0; x <= x0 + Math.min(w, 3); x++)
+							for (int z = z0; z <= z0 + Math.min(d, 3); z++)
+								BuildTest.want(x, y, z, CleanupSolver.SOLID);
+					break;
+				}
+				int door = r.nextInt(5) == 0 ? -1 : x0 + 1 + r.nextInt(Math.max(1, w - 1));
+				BuildTest.house(x0, z0, x0 + w, z0 + d, 1, y1, door, kind == 0);
+				if (kind == 1) // stepped roof
+					for (int k = 0; 2 * k <= w; k++)
+						for (int x = x0 + k; x <= x0 + w - k; x++)
+							for (int z = z0; z <= z0 + d; z++)
+								if (x == x0 + k || x == x0 + w - k || 2 * k + 2 > w)
+									BuildTest.want(x, y1 + 1 + k, z, CleanupSolver.SOLID);
+				if (kind == 2 && y1 >= 5) { // an upper floor and a flat roof
+					for (int x = x0 + 1; x < x0 + w; x++)
+						for (int z = z0 + 1; z < z0 + d; z++)
+							BuildTest.want(x, 1 + y1 / 2, z, r.nextInt(6) == 0 ? CleanupSolver.HALF : CleanupSolver.SOLID);
+					for (int x = x0; x <= x0 + w; x++)
+						for (int z = z0; z <= z0 + d; z++)
+							BuildTest.want(x, y1 + 1, z, CleanupSolver.SOLID);
+				}
+				break;
+			}
+		}
+		// A few bumps in the ground round the houses.
+		for (int k = 0; k < 6; k++) {
+			int x = r.nextInt(44), z = r.nextInt(44);
+			boolean inside = false;
+			for (int[] b : boxes)
+				if (x >= b[0] - 1 && x <= b[2] + 1 && z >= b[1] - 1 && z <= b[3] + 1)
+					inside = true;
+			if (!inside)
+				BuildTest.g[BuildTest.idx(x, 1, z)] = CleanupSolver.SOLID;
+		}
+		// Duplicate target cells (overlapping roof/floor) are fine: the planner skips repeats.
+		int start = BuildTest.idx(1, 1, 1);
+		int[] t = BuildTest.targets.stream().mapToInt(Integer::intValue).toArray();
+		byte[] c = new byte[BuildTest.codes.size()];
+		for (int i = 0; i < c.length; i++)
+			c[i] = BuildTest.codes.get(i);
+		return run("random world " + seed, BuildTest.SX, BuildTest.SY, BuildTest.SZ, BuildTest.g, start, t, c, true, seed, print);
+	}
+
+	public static void main(String[] a) throws Exception {
+		if (a.length > 0 && a[0].equals("random")) {
+			int from = Integer.parseInt(a[1]), to = Integer.parseInt(a[2]);
+			int fails = 0, allBuilt = 0;
+			for (int sd = from; sd < to; sd++) {
+				String v = randomWorld(sd, a.length > 3);
+				if (v.startsWith("FAIL")) {
+					fails++;
+					System.out.println("seed " + sd + ": " + v);
+				} else if (v.equals("OK, all built"))
+					allBuilt++;
+			}
+			System.out.println("random worlds " + (to - from) + ": faults " + fails + ", all built " + allBuilt);
+			return;
+		}
+		if (a.length > 0) {
+			for (String f : a)
+				real(f);
+			return;
+		}
+		named(false);
+		named(true);
+	}
+
+	static void real(String file) throws Exception {
+		java.io.DataInputStream in = new java.io.DataInputStream(new java.io.BufferedInputStream(new java.io.FileInputStream(file)));
+		byte[] m = new byte[4];
+		in.readFully(m);
+		int sx = in.readInt(), sy = in.readInt(), sz = in.readInt(), x0 = in.readInt(), y0 = in.readInt(), z0 = in.readInt();
+		int stx = in.readInt() - x0, sty = in.readInt() - y0, stz = in.readInt() - z0;
+		int nt = in.readInt();
+		int[] t = new int[nt];
+		byte[] c = new byte[nt];
+		for (int i = 0; i < nt; i++) {
+			int x = in.readInt() - x0, y = in.readInt() - y0, z = in.readInt() - z0;
+			c[i] = in.readByte();
+			t[i] = (y * sz + z) * sx + x;
+		}
+		byte[] g = new byte[sx * sy * sz];
+		in.readFully(g);
+		int start = (sty * sz + stz) * sx + stx;
+		if (System.getenv("ACCESS") != null) {
+			// Experiment: a dirt walkway ring 1 outside the build's box with its top at feet height ACCESS, and a straight
+			// dirt staircase up to it 2 outside the west side (a step + a filler under it each), put in before the build.
+			int A = Integer.parseInt(System.getenv("ACCESS"));
+			java.util.Set<Integer> tset = new java.util.HashSet<>();
+			int mnx = 1 << 20, mxx = -1, mnz = 1 << 20, mxz = -1;
+			for (int ti : t) {
+				tset.add(ti);
+				int x = ti % sx, z = (ti / sx) % sz;
+				mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mnz = Math.min(mnz, z); mxz = Math.max(mxz, z);
+			}
+			int sxCol = mnx - 2, gy = 1;
+			while (gy < sy - 1 && g[(gy * sz + mnz) * sx + sxCol] != CleanupSolver.AIR)
+				gy++; // first air above the ground at the staircase foot: the ground feet height
+			int dirtN = 0;
+			for (int x = mnx - 1; x <= mxx + 1; x++)
+				for (int z = mnz - 1; z <= mxz + 1; z++) {
+					if (x != mnx - 1 && x != mxx + 1 && z != mnz - 1 && z != mxz + 1)
+						continue;
+					int i = ((A - 1) * sz + z) * sx + x;
+					if (g[i] == CleanupSolver.AIR && !tset.contains(i)) {
+						g[i] = CleanupSolver.DIRT;
+						dirtN++;
+					}
+				}
+			for (int k = 1; k <= A - gy; k++) {
+				int z = mnz - 1 + k - (A - gy) + (mxz - mnz) / 2; // ends next to the ring, near the middle of the west side
+				for (int y = A - 1 - (A - gy) + k - 1; y >= A - 1 - (A - gy) + k - 2 && y >= gy; y--) {
+					int i = (y * sz + z) * sx + sxCol;
+					if (g[i] == CleanupSolver.AIR && !tset.contains(i)) {
+						g[i] = CleanupSolver.DIRT;
+						dirtN++;
+					}
+				}
+			}
+			System.out.println("ACCESS ring at feet " + A + " + staircase from feet " + gy + ": " + dirtN + " dirt (about " + (dirtN * 1.2 / 60) + " min to place)");
+		}
+		java.io.File lf = new java.io.File(file.replace(".bin", ".look"));
+		byte[] looks = lf.exists() && System.getenv("NOLOOK") == null ? java.nio.file.Files.readAllBytes(lf.toPath()) : null;
+		String tag = looks != null ? " (look rules)" : "";
+		java.io.File itf = new java.io.File(file.replace(".bin", ".items"));
+		itemOf = null;
+		if (itf.exists() && System.getenv("ROUNDS") != null) {
+			List<String> lines = java.nio.file.Files.readAllLines(itf.toPath());
+			itemOf = new HashMap<>();
+			for (int i = 0; i < nt && i < lines.size(); i++)
+				itemOf.put(t[i], lines.get(i));
+			tag += " (rounds)";
+		}
+		run(new java.io.File(file).getName() + ", sections" + tag, sx, sy, sz, g, start, t, c, looks, false, 1, true);
+		if (System.getenv("ONE") == null)
+			run(new java.io.File(file).getName() + ", sections + cut-offs" + tag, sx, sy, sz, g, start, t, c, looks, true, 7, true);
+	}
+}

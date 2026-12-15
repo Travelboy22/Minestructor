@@ -193,7 +193,7 @@ Checked in a dev client for this release (26.1.2, flat worlds): the mod loads wi
 
 Needs JDK 25 (Gradle downloads one if none is installed). The jar is `build/libs/minestructor-<version>+26.1.2.jar`. `./gradlew runClient` starts a dev client with Baritone, Forgematica, MaFgLib and Foxified Class Tweaker loaded. Forgematica, MaFgLib and Foxified Class Tweaker come from Modrinth's Maven; the Baritone API jar is in `libs/` (it is not on a Maven).
 
-Code layout: `net.travelboy.minestructor.MinestructorMod` is the entry point; everything else is in `net.travelboy.minestructor.bot`, starting at `MinestructorClient` (key bindings, HUD and the per-tick loop). Every class starts with a comment on what it does, how and why. Six client mixins live in `net.travelboy.minestructor.mixin`.
+Code layout: `net.travelboy.minestructor.MinestructorMod` is the entry point; everything else is in `net.travelboy.minestructor.bot`, starting at `MinestructorClient` (key bindings, HUD and the per-tick loop). Every class starts with a comment on what it does, how and why; `docs/ARCHITECTURE.md` explains the whole design and how to port it. The offline planner tests are in `tools/planner-tests`. Six client mixins live in `net.travelboy.minestructor.mixin`.
 
 ## Branches
 
