@@ -106,7 +106,7 @@ public final class FarmScreen extends Screen {
 				"Looks through the base area for farmland, nether wart, sugar cane, bamboo, cactus, berry bushes and melon/pumpkin patches, and groups them into farms."))).build();
 		find.active = BaseData.hasBounds();
 		addRenderableWidget(find);
-		addRenderableWidget(Button.builder(Component.literal("Add farm (walk corners)"), b -> {
+		addRenderableWidget(Button.builder(Component.literal("Mark a farm"), b -> {
 			BaseMarker.start(BaseMarker.Target.FARM);
 			minecraft.setScreen(null);
 		}).bounds(left + 14 + bw, y, bw, 20).tooltip(Tooltip.create(Component.literal(
@@ -191,7 +191,7 @@ public final class FarmScreen extends Screen {
 		if (l != null) {
 			int cw = l.contentWidth();
 			if (farms.isEmpty())
-				g.text(font, BaseData.hasBounds() ? "No farms yet: use \"Find farms in base\" or \"Add farm\"." : "No farms yet: set the base area, or add a farm by walking its corners.",
+				g.text(font, BaseData.hasBounds() ? "No farms yet: use \"Find farms in base\" or \"Mark a farm\"." : "No farms yet: set the base area, or add a farm by walking its corners.",
 						l.x + 6, l.y + 6, 0xFF909090, false);
 			l.enableClip(g);
 			int hovered = l.rowAt(mouseX, mouseY);

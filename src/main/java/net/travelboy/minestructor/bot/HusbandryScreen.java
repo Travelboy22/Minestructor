@@ -28,6 +28,8 @@ public final class HusbandryScreen extends Screen {
 
 	private final @Nullable Screen parent;
 	private int left, top, panelW, panelH, rowY0, labelW, colW;
+	/** Row pitch and button height: 22/20, or 19/18 on a short window so the table fits (see init). */
+	private int rowH = 22, btnH = 20;
 	private String status = "";
 
 	public HusbandryScreen(@Nullable Screen parent) {
@@ -66,14 +68,18 @@ public final class HusbandryScreen extends Screen {
 	@Override
 	protected void init() {
 		panelW = Mth.clamp(width - 40, 400, 560);
-		panelH = Mth.clamp(height - 30, 270, 400);
+		// Short windows (the default 854x480 and 1280x720 give 240 GUI pixels): fill the height and tighten the rows.
+		boolean compact = height - 30 < 270;
+		panelH = compact ? Math.max(200, height - 6) : Math.min(height - 30, 400);
+		rowH = compact ? 19 : 22;
+		btnH = compact ? 18 : 20;
 		left = (width - panelW) / 2;
 		top = (height - panelH) / 2;
 		int bw = (panelW - 20 - 8) / 3;
 		int x0 = left + 10, x1 = x0 + bw + 4, x2 = x1 + bw + 4;
 
 		// Pens.
-		int y = top + 32;
+		int y = top + (compact ? 30 : 32);
 		addRenderableWidget(Button.builder(Component.literal("Find pens"), b -> {
 			LocalPlayer p = Minecraft.getInstance().player;
 			if (p != null) {
@@ -82,29 +88,29 @@ public final class HusbandryScreen extends Screen {
 						: "No new pens found. Pens are fenced (or walled) spaces with animals in them; stand near yours, or mark one.";
 			}
 			rebuildWidgets();
-		}).bounds(x0, y, bw, 20).tooltip(Tooltip.create(Component.literal(
+		}).bounds(x0, y, bw, btnH).tooltip(Tooltip.create(Component.literal(
 				"Looks for farm animals within 64 blocks (of the base, or of you) standing in a space closed in by fences, walls and gates, and adds each such space as a pen."))).build());
 		addRenderableWidget(Button.builder(Component.literal("Mark a pen"), b -> {
 			BaseMarker.start(BaseMarker.Target.PEN);
 			onClose();
 			minecraft.setScreen(null);
-		}).bounds(x1, y, bw, 20).tooltip(Tooltip.create(Component.literal("Walk to one corner of the pen and press B, then the opposite corner and press B."))).build());
+		}).bounds(x1, y, bw, btnH).tooltip(Tooltip.create(Component.literal("Walk to one corner of the pen and press B, then the opposite corner and press B."))).build());
 		Button forget = Button.builder(Component.literal("Forget pens"), b -> {
 			BaseData.clearPens();
 			status = "Pen list cleared.";
 			rebuildWidgets();
-		}).bounds(x2, y, bw, 20).build();
+		}).bounds(x2, y, bw, btnH).build();
 		forget.active = !BaseData.pens().isEmpty() && !SurvivalController.isRunning();
 		addRenderableWidget(forget);
 
 		// The rules table.
 		labelW = 72;
 		colW = (panelW - 20 - labelW - 4 * 3) / 5;
-		rowY0 = top + 82;
+		rowY0 = top + (compact ? 74 : 82);
 		for (int r = 0; r < BotConfig.HERD_KINDS.length; r++) {
 			String kind = BotConfig.HERD_KINDS[r];
 			int[] rule = BotConfig.herd(kind);
-			int ry = rowY0 + r * 22;
+			int ry = rowY0 + r * rowH;
 			int cx = left + 10 + labelW;
 			addRenderableWidget(cell(cx, ry, "Keep " + rule[0], "Never fewer than this many adults: none of these is ever culled.", () -> {
 				rule[0] = next(rule[0], KEEP);
@@ -141,26 +147,26 @@ public final class HusbandryScreen extends Screen {
 		}
 
 		// Global switches.
-		y = rowY0 + BotConfig.HERD_KINDS.length * 22 + 8;
+		y = rowY0 + BotConfig.HERD_KINDS.length * rowH + (compact ? 5 : 8);
 		addRenderableWidget(Button.builder(Component.literal(BotConfig.husbandWild ? "Wild animals: hunt" : "Wild animals: leave"), b -> {
 			BotConfig.husbandWild = !BotConfig.husbandWild;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(x0, y, bw, 20).tooltip(Tooltip.create(Component.literal(
+		}).bounds(x0, y, bw, btnH).tooltip(Tooltip.create(Component.literal(
 				"Leave: only the animals in your pens are looked after.\nHunt: also hunts wild animals outside the pens and the base for meat, always leaving 2 of a kind nearby."))).build());
 		addRenderableWidget(Button.builder(Component.literal("Cook the meat: " + (BotConfig.husbandCook ? "ON" : "OFF")), b -> {
 			BotConfig.husbandCook = !BotConfig.husbandCook;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(x1, y, bw, 20).tooltip(Tooltip.create(Component.literal("Cook the raw meat in the base furnaces before putting it in the chests."))).build());
+		}).bounds(x1, y, bw, btnH).tooltip(Tooltip.create(Component.literal("Cook the raw meat in the base furnaces before putting it in the chests."))).build());
 		addRenderableWidget(Button.builder(Component.literal(BotConfig.husbandEvery == 0 ? "One round" : "Every " + BotConfig.husbandEvery + " min"), b -> {
 			BotConfig.husbandEvery = next(BotConfig.husbandEvery, EVERY);
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(x2, y, bw, 20).tooltip(Tooltip.create(Component.literal(
+		}).bounds(x2, y, bw, btnH).tooltip(Tooltip.create(Component.literal(
 				"One round: look after the pens once and stop.\nEvery N minutes: do it again until you press N (young animals take about 20 minutes to grow up)."))).build());
 
-		int by = top + panelH - 26;
+		int by = top + panelH - (compact ? 22 : 26);
 		Button start = Button.builder(Component.literal("Start"), b -> {
 			String err = SurvivalController.husbandry();
 			if (err != null) {
@@ -180,7 +186,7 @@ public final class HusbandryScreen extends Screen {
 			change.run();
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(x, y, colW, 20).tooltip(Tooltip.create(Component.literal(tip))).build();
+		}).bounds(x, y, colW, btnH).tooltip(Tooltip.create(Component.literal(tip))).build();
 	}
 
 	@Override
@@ -203,14 +209,14 @@ public final class HusbandryScreen extends Screen {
 		g.text(font, clip(sub, panelW - 20), left + 10, top + 19, pens == 0 ? 0xFFE8D27A : 0xFFA0A0A0, false);
 		g.text(font, "Rules for each animal (per pen)", left + 10, rowY0 - 24, 0xFFFFFFFF, false);
 		int hx = left + 10 + labelW;
-		String[] heads = { "Keep at least", "Up to", "Breed", "Cull extras", "Extra" };
+		String[] heads = { "At least", "Up to", "Breed", "Cull extras", "Extra" };
 		for (int i = 0; i < heads.length; i++)
 			g.text(font, clip(heads[i], colW), hx + i * (colW + 3), rowY0 - 12, 0xFF909090, false);
 		for (int r = 0; r < BotConfig.HERD_KINDS.length; r++) {
 			String kind = BotConfig.HERD_KINDS[r];
-			int ry = rowY0 + r * 22;
-			g.fakeItem(new ItemStack(icon(kind)), left + 10, ry + 2);
-			g.text(font, plural(kind), left + 30, ry + 6, 0xFFFFFFFF, false);
+			int ry = rowY0 + r * rowH;
+			g.fakeItem(new ItemStack(icon(kind)), left + 10, ry + (btnH - 16) / 2);
+			g.text(font, plural(kind), left + 30, ry + (btnH - 8) / 2, 0xFFFFFFFF, false);
 		}
 		if (!status.isEmpty())
 			g.text(font, clip(status, panelW - 20), left + 10, top + panelH - 40, 0xFFE8D27A, false);

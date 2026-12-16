@@ -307,14 +307,23 @@ public final class OutdoorScreen extends Screen {
 		lines.add(n > 0 ? "It takes the haul to your " + n + " base chest" + (n == 1 ? "" : "s") + " whenever the inventory fills, then carries on."
 				: "No base chests set (Project tab): it stops when the inventory is full.");
 		int y = textY;
-		int bottom = top + panelH - 44;
+		// Down to the buttons when there's no status line; lines 10 apart instead of 11 when that makes it all fit, and
+		// a cut-short text ends in "…" rather than mid-sentence.
+		int bottom = top + panelH - (status.isEmpty() ? 30 : 44);
+		List<String> wrapped = new ArrayList<>();
 		for (String l : lines)
-			for (String w : wrap(l, panelW - 20)) {
-				if (y + 9 > bottom)
-					break;
-				g.text(font, w, left + 10, y, 0xFF909090, false);
-				y += 11;
-			}
+			wrapped.addAll(wrap(l, panelW - 20));
+		int lh = textY + wrapped.size() * 11 - 2 <= bottom ? 11 : 10;
+		for (int i = 0; i < wrapped.size(); i++) {
+			boolean lastRoom = y + lh + 9 > bottom;
+			String w = wrapped.get(i);
+			if (lastRoom && i < wrapped.size() - 1)
+				w = clip(w + " " + wrapped.get(i + 1), panelW - 20);
+			g.text(font, w, left + 10, y, 0xFF909090, false);
+			y += lh;
+			if (lastRoom)
+				break;
+		}
 		if (!status.isEmpty())
 			g.text(font, clip(status, panelW - 20), left + 10, top + panelH - 40, 0xFFE8D27A, false);
 		super.extractRenderState(g, mouseX, mouseY, a);

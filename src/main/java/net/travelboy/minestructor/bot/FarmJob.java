@@ -77,6 +77,15 @@ final class FarmJob {
 	private static int intervalTicks = 6000;
 	/** Remaining tasks for the current stage, the task in progress, and where to click it. */
 	private static final List<Crops.Task> tasks = new ArrayList<>();
+	/**
+	 * Plots whose click point wasn't in plain view from where the bot stood (a neighbour's crop in the line of sight, a
+	 * low angle across the field): tried again after the rest, from right beside them, up to twice. They used to be
+	 * dropped at once as "out of reach", leaving gaps in a fully reachable field.
+	 */
+	private static final List<Crops.Task> deferred = new ArrayList<>();
+	private static final Map<BlockPos, Integer> retries = new HashMap<>();
+	/** The current task is a retry: walk right up to it (within 1.5 blocks) before aiming. */
+	private static boolean needClose = false;
 	private static Crops.@Nullable Task current;
 	private static @Nullable BlockHitResult aimHit;
 	private static final SmoothLook look = new SmoothLook();
@@ -121,6 +130,8 @@ final class FarmJob {
 		intervalTicks = Math.max(1, intervalMinutes) * 1200;
 		problems.clear();
 		harvested = planted = rounds = skipped = 0;
+		deferred.clear();
+		retries.clear();
 		finalMessage = "";
 		epochSeen = Guardian.epoch();
 		LocalPlayer player = Minecraft.getInstance().player;
@@ -308,6 +319,8 @@ final class FarmJob {
 	/** Collects ripe tasks in all farms and records which crop grows on each plot. */
 	private static void scanHarvest(Level level) {
 		tasks.clear();
+		deferred.clear();
+		retries.clear();
 		Map<BlockPos, Item> seen = new HashMap<>();
 		for (BaseData.Farm f : farms) {
 			if ((long) f.sizeX() * f.sizeZ() * (f.maxY() - f.minY() + 1) > MAX_FARM_BLOCKS)
@@ -334,6 +347,8 @@ final class FarmJob {
 	/** Empty soil (or trampled dirt, if we have a hoe) where we know what grew before. */
 	private static void scanPlant(Level level) {
 		tasks.clear();
+		deferred.clear();
+		retries.clear();
 		LocalPlayer player = Minecraft.getInstance().player;
 		boolean hoe = player != null && hasHoe(player);
 		for (BaseData.Farm f : farms) {
@@ -391,8 +406,12 @@ final class FarmJob {
 		switch (phase) {
 			case PICK -> {
 				mc.options.keyAttack.setDown(false);
-				if (tasks.isEmpty())
-					return true;
+				if (tasks.isEmpty()) {
+					if (deferred.isEmpty())
+						return true;
+					tasks.addAll(deferred); // The blocked ones again, now the rest is done
+					deferred.clear();
+				}
 				Vec3 eye = player.getEyePosition();
 				tasks.sort(Comparator.comparingDouble(t -> Vec3.atCenterOf(t.pos()).distanceToSqr(eye)));
 				current = tasks.remove(0);
@@ -400,17 +419,18 @@ final class FarmJob {
 					current = null;
 					return false;
 				}
-				if (inReach(player, current)) {
+				needClose = retries.containsKey(current.pos());
+				if (inReach(player, current) && (!needClose || closeTo(player, current))) {
 					startAim(player, level);
 				} else {
-					baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(current.pos(), 2));
+					baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(current.pos(), needClose ? 1 : 2));
 					phase = Phase.WALK;
 					timer = 0;
 				}
 			}
 			case WALK -> {
 				timer++;
-				if (current != null && inReach(player, current) && player.onGround()) {
+				if (current != null && inReach(player, current) && (!needClose || closeTo(player, current)) && player.onGround()) {
 					baritone().getPathingBehavior().cancelEverything();
 					startAim(player, level);
 					return false;
@@ -469,6 +489,26 @@ final class FarmJob {
 		return now != null && now.kind() == t.kind();
 	}
 
+	/** Not in plain view from here: try it again later from right beside it (twice at most), else count it as skipped. */
+	private static void retryLater() {
+		if (current != null) {
+			int n = retries.getOrDefault(current.pos(), 0);
+			if (n < 2) {
+				retries.put(current.pos(), n + 1);
+				deferred.add(current);
+			} else
+				skipped++;
+		}
+		current = null;
+		phase = Phase.PICK;
+	}
+
+	/** Standing right beside the task (within 1.5 blocks sideways), so the click looks steeply down at it. */
+	private static boolean closeTo(LocalPlayer player, Crops.Task t) {
+		double dx = player.getX() - (t.pos().getX() + 0.5), dz = player.getZ() - (t.pos().getZ() + 0.5);
+		return dx * dx + dz * dz <= 1.5 * 1.5;
+	}
+
 	/** True if the task's click point is within reach of the eye. */
 	private static boolean inReach(LocalPlayer player, Crops.Task t) {
 		Vec3 target = t.kind() == Crops.Kind.PLANT ? soilTop(t.pos()) : t.kind() == Crops.Kind.COCOA_PLANT ? cocoaFace(t.pos()) : Vec3.atCenterOf(t.pos());
@@ -502,8 +542,7 @@ final class FarmJob {
 			// click uses the real point where it meets the top face.
 			BlockHitResult seen = level.clip(new ClipContext(player.getEyePosition(), top.add(0, -0.2, 0), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
 			if (seen.getType() != HitResult.Type.BLOCK || !seen.getBlockPos().equals(soil) || seen.getDirection() != Direction.UP) {
-				skipped++;
-				phase = Phase.PICK;
+				retryLater();
 				return;
 			}
 			aimHit = seen;
@@ -514,16 +553,14 @@ final class FarmJob {
 			BlockHitResult seen = level.clip(new ClipContext(player.getEyePosition(), face.add(f.getStepX() * 0.2, 0, f.getStepZ() * 0.2), ClipContext.Block.OUTLINE,
 					ClipContext.Fluid.NONE, player));
 			if (seen.getType() != HitResult.Type.BLOCK || !seen.getBlockPos().equals(log) || seen.getDirection() != f.getOpposite()) {
-				skipped++;
-				phase = Phase.PICK;
+				retryLater();
 				return;
 			}
 			aimHit = seen;
 		} else {
 			aimHit = BlockPlacer.visibleHit(level, player, current.pos());
 			if (aimHit == null) {
-				skipped++;
-				phase = Phase.PICK;
+				retryLater();
 				return;
 			}
 		}

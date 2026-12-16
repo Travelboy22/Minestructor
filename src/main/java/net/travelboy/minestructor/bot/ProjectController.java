@@ -485,7 +485,7 @@ public final class ProjectController {
 		if (BuildController.choice() == null)
 			out.add("Pick a schematic placement in the Construction tab.");
 		if (!BaseData.hasBounds())
-			out.add("Set the base area in the Survival tab.");
+			out.add("Set the base area in the Project tab.");
 		LocalPlayer p = Minecraft.getInstance().player;
 		if (p != null && (p.getAbilities().instabuild || p.isSpectator()))
 			out.add("Project mode is for survival (you're in creative or spectator).");

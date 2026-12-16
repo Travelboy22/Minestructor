@@ -2,6 +2,7 @@ package net.travelboy.minestructor.bot;
 
 import baritone.api.BaritoneAPI;
 import baritone.api.pathing.goals.GoalNear;
+import baritone.api.pathing.goals.GoalRunAway;
 
 import fi.dy.masa.litematica.world.SchematicWorldHandler;
 import fi.dy.masa.litematica.world.WorldSchematic;
@@ -72,6 +73,14 @@ final class DoorCloser {
 	}
 
 	/** Forgets everything (start of a cleanup). */
+	/** The player is standing in a door or gate it opened and still has to shut. */
+	static boolean inOpenDoorway(LocalPlayer player, Level level) {
+		for (BlockPos p : toClose)
+			if (stillOpen(level, p) && inDoorway(player, level, p))
+				return true;
+		return false;
+	}
+
 	static void reset() {
 		firstSeen.clear();
 		toClose.clear();
@@ -125,6 +134,15 @@ final class DoorCloser {
 	 * only doors already within reach are closed.
 	 */
 	static boolean tick(LocalPlayer player, Level level, boolean walkBack) {
+		return tick(player, level, walkBack, false);
+	}
+
+	/**
+	 * As {@link #tick(LocalPlayer, Level, boolean)}; with {@code jobWalking} (a job is walking somewhere), doors and gates
+	 * on the next steps of Baritone's path are left open (shutting one it is about to go through only made it open it
+	 * again). Every other open one is shut at once, so animals can't walk out while the bot works elsewhere.
+	 */
+	static boolean tick(LocalPlayer player, Level level, boolean walkBack, boolean jobWalking) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gameMode == null)
 			return false;
@@ -134,7 +152,7 @@ final class DoorCloser {
 				BlockPos best = null;
 				BlockHitResult bestHit = null;
 				for (BlockPos p : toClose) {
-					if (inDoorway(player, level, p))
+					if (inDoorway(player, level, p) || (jobWalking && onPathAhead(player, p)))
 						continue;
 					BlockHitResult h = BlockPlacer.visibleHit(level, player, p);
 					if (h != null) {
@@ -167,6 +185,15 @@ final class DoorCloser {
 				if (walking && timer < 600)
 					return true;
 				BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
+				// Walking back often ends right in the doorway (the goal is "within 2 blocks", the gateway included), where
+				// it can't be shut: step a couple of blocks clear and try again instead of leaving it open.
+				if (door != null && inDoorway(player, level, door) && tries.getOrDefault(door, 0) < 2) {
+					tries.merge(door, 1, Integer::sum);
+					BaritoneAPI.getProvider().getPrimaryBaritone().getCustomGoalProcess().setGoalAndPath(new GoalRunAway(2, door));
+					stage = Stage.WALK;
+					timer = 0;
+					return true;
+				}
 				if (door != null && (inDoorway(player, level, door) || BlockPlacer.visibleHit(level, player, door) == null))
 					giveUp(door, "couldn't get back to it");
 				stage = Stage.IDLE;
@@ -250,6 +277,34 @@ final class DoorCloser {
 				return true;
 		Vec3 c = Vec3.atBottomCenterOf(p);
 		return Math.hypot(player.getX() - c.x, player.getZ() - c.z) < 1.0 && Math.abs(player.getY() - c.y) < 1.5;
+	}
+
+	/** The door or gate (lower half) is on the next 8 steps of Baritone's current path, feet or head height. */
+	private static boolean onPathAhead(LocalPlayer player, BlockPos door) {
+		try {
+			java.util.Optional<baritone.api.pathing.calc.IPath> path = BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().getPath();
+			if (path.isEmpty())
+				return false;
+			java.util.List<baritone.api.utils.BetterBlockPos> pos = path.get().positions();
+			BlockPos feet = player.blockPosition();
+			int start = 0;
+			double best = Double.MAX_VALUE;
+			for (int i = 0; i < pos.size(); i++) {
+				double d = pos.get(i).distSqr(feet);
+				if (d < best) {
+					best = d;
+					start = i;
+				}
+			}
+			for (int i = start; i < pos.size() && i <= start + 8; i++) {
+				BlockPos c = pos.get(i);
+				if (c.equals(door) || c.above().equals(door) || c.equals(door.above()))
+					return true;
+			}
+		} catch (Throwable ignored) {
+			// no path: nothing ahead
+		}
+		return false;
 	}
 
 	private static BlockPos nearest(LocalPlayer player, Set<BlockPos> set) {

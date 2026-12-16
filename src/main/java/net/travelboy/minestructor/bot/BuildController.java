@@ -2055,7 +2055,10 @@ public final class BuildController {
 		BlockPlacer.start(blocks, what, false, true);
 		state = State.PLACING;
 		lastHealth = player.getHealth();
-		say(Component.literal("Placing " + blocks.size() + " " + what + (blocks.size() == 1 ? "" : "s") + " myself.").withStyle(ChatFormatting.AQUA));
+		// The plural goes on the noun, before any note in brackets: "special blocks (bed, door, torch...)"
+		int note = what.indexOf(" (");
+		String label = blocks.size() == 1 ? what : note < 0 ? what + "s" : what.substring(0, note) + "s" + what.substring(note);
+		say(Component.literal("Placing " + blocks.size() + " " + label + " myself.").withStyle(ChatFormatting.AQUA));
 	}
 
 	/** The blocks at the lowest unfinished height (plus one), so lower ones can support upper ones. */

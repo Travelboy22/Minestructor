@@ -55,9 +55,9 @@ public final class BaseInventoryScreen extends Screen {
 	/** Footer explaining where the numbers come from (and what to do if nothing is set up). */
 	private String note() {
 		if (!BaseData.hasBounds())
-			return "Set the base area in the Survival tab first, then pick the base chests.";
+			return "Set the base area in the Project tab first, then pick the base chests.";
 		if (BaseData.chestCount() == 0)
-			return "No base chests yet. Use \"Select all chests in base\" or \"Set inventory of base\" in the Survival tab.";
+			return "No base chests yet. Use \"Select all chests in base\" or \"Set inventory of base\" in the Project tab.";
 		int unchecked = BaseData.unscannedCount();
 		String s = "Amounts are what was in each chest the last time it was opened, by the bot or by you.";
 		if (unchecked > 0)

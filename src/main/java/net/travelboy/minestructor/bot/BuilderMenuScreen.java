@@ -97,11 +97,18 @@ public final class BuilderMenuScreen extends Screen {
 		return top + Math.round(30 + (v - 30) * sy);
 	}
 
+	/** Height of a row button: 19, less when the panel is squeezed below its design height (see init). */
+	private int bh() {
+		return sy >= 1f ? 19 : Math.max(14, Math.round(21 * sy) - 2);
+	}
+
 	/** Computes the layout for the current window size and builds the widgets for the open tab. */
 	@Override
 	protected void init() {
 		panelW = Mth.clamp(width - 40, BASE_W, 560);
-		panelH = Mth.clamp(height - 24, BASE_H, 380);
+		// A window shorter than the layout was designed for (the default 854x480 window and 1280x720 give 240 GUI pixels
+		// at the automatic GUI scale): fill the height and squeeze the rows together (bh) instead of running off screen.
+		panelH = height - 24 >= BASE_H ? Math.min(height - 24, 380) : Math.min(BASE_H, height - 8);
 		left = (width - panelW) / 2;
 		top = (height - panelH) / 2;
 		sy = (panelH - 70) / (float) (BASE_H - 70);
@@ -410,7 +417,7 @@ public final class BuilderMenuScreen extends Screen {
 		Button house = Button.builder(Component.literal("Random house"), btn -> {
 			if (minecraft.player != null)
 				minecraft.setScreen(new HouseGenScreen(this)); // The medieval designer, behind a loading bar
-		}).bounds(colL, vy(194), colLW, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colL, vy(194), colLW, bh()).tooltip(Tooltip.create(Component.literal(
 				"Designs a medieval house (stone footings, timber frame and plaster, steep roofs with dormers, wings and lean-tos, a chimney, shutters and window boxes, furnished rooms), saves it in schematics/minestructor and places it right in front of you, door facing you. It's selected, ready to build.")))
 				.build();
 		house.active = !locked;
@@ -422,7 +429,7 @@ public final class BuilderMenuScreen extends Screen {
 			if (BuildController.creativeMode() && !CreativeSupply.canUse())
 				status = "Creative mode needs you to be in creative (/gamemode creative).";
 			rebuildWidgets();
-		}).bounds(colR, vy(42), colRW, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR, vy(42), colRW, bh()).tooltip(Tooltip.create(Component.literal(
 				"Survival: uses your inventory and storage chests.\nCreative: takes blocks from the creative menu as needed (you must be in creative)."))).build();
 		mode.active = !locked;
 		addRenderableWidget(mode);
@@ -435,14 +442,14 @@ public final class BuilderMenuScreen extends Screen {
 				onClose(); // go punch some chests
 			else
 				rebuildWidgets();
-		}).bounds(colR, vy(76), colRW, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR, vy(76), colRW, bh()).tooltip(Tooltip.create(Component.literal(
 				"Walk around and punch chests or barrels to add them to the bot's storage (punch again to remove).\nSelected chests get an orange outline. Press B when you're done."))).build());
 		int halfC = (colRW - 4) / 2;
 		Button clear = Button.builder(Component.literal("Forget chests"), btn -> {
 			StorageChests.clear();
 			status = "Storage chest list cleared.";
 			rebuildWidgets();
-		}).bounds(colR, vy(97), halfC, 19).build();
+		}).bounds(colR, vy(97), halfC, bh()).build();
 		clear.active = StorageChests.count() > 0;
 		addRenderableWidget(clear);
 		addRenderableWidget(Button.builder(Component.literal("Use base: " + onOff(BotConfig.constructionUsesBase)), btn -> {
@@ -450,27 +457,27 @@ public final class BuilderMenuScreen extends Screen {
 			BotConfig.save();
 			BuildController.onChestsChanged();
 			rebuildWidgets();
-		}).bounds(colR + halfC + 4, vy(97), colRW - halfC - 4, 19).tooltip(Tooltip.create(Component.literal(
-				"ON: the build also takes materials from your survival base chests (set in the Survival tab), as well as the chests picked here.\nOFF: only the chests picked here."))).build());
+		}).bounds(colR + halfC + 4, vy(97), colRW - halfC - 4, bh()).tooltip(Tooltip.create(Component.literal(
+				"ON: the build also takes materials from your survival base chests (set in the Project tab), as well as the chests picked here.\nOFF: only the chests picked here."))).build());
 
 		// --- Options ---
 		addRenderableWidget(Button.builder(Component.literal("Access stairs: " + onOff(BotConfig.accessStairs)), btn -> {
 			BotConfig.accessStairs = !BotConfig.accessStairs;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(colR, vy(131), colRW, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR, vy(131), colRW, bh()).tooltip(Tooltip.create(Component.literal(
 				"Build one dirt staircase and walkways around the build to reach high spots,\ninstead of dirt pillars everywhere."))).build());
 		addRenderableWidget(Button.builder(Component.literal("Remove scaffolding: " + onOff(BotConfig.cleanupScaffold)), btn -> {
 			BotConfig.cleanupScaffold = !BotConfig.cleanupScaffold;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(colR, vy(152), colRW, 19).build());
+		}).bounds(colR, vy(152), colRW, bh()).build());
 		addCameraButton(colR, vy(173), colRW);
 		addRenderableWidget(Button.builder(Component.literal("Stop if short: " + onOff(BotConfig.stopIfShort)), btn -> {
 			BotConfig.stopIfShort = !BotConfig.stopIfShort;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(colR, vy(194), colRW, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR, vy(194), colRW, bh()).tooltip(Tooltip.create(Component.literal(
 				"ON: after the first check of your inventory and storage chests, stop and list what's missing if the build can't be finished.\nOFF: build as much as possible and wait for more materials."))).build());
 
 		// --- Bottom row ---
@@ -526,7 +533,7 @@ public final class BuilderMenuScreen extends Screen {
 						BaseMarker.start();
 						onClose(); // go walk the corners
 					}
-				}).bounds(colL, vy(64), wL, 19).tooltip(Tooltip.create(Component.literal(
+				}).bounds(colL, vy(64), wL, bh()).tooltip(Tooltip.create(Component.literal(
 						"Walk to one corner of your base and press B, then walk to the opposite corner and press B again.\nThe base is the 3D box between them: from the floor under the lower corner to head height above the higher one,\nso stand on the top floor for the second corner if your base has several. The survival bot stays inside it wherever it can, and treats every chest in it as yours."))).build();
 		addRenderableWidget(setBounds);
 		int halfL = (wL - 8) / 3; // three buttons in this row: Outline, Edit…, Clear
@@ -534,11 +541,11 @@ public final class BuilderMenuScreen extends Screen {
 			BotConfig.showBaseBounds = !BotConfig.showBaseBounds;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(colL, vy(85), halfL, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colL, vy(85), halfL, bh()).tooltip(Tooltip.create(Component.literal(
 				"ON: the green outline of the base stays visible in the world all the time.\nOFF: it only shows while this tab is open or a survival task is running."))).build();
 		showBounds.active = bounds;
 		addRenderableWidget(showBounds);
-		Button editBounds = Button.builder(Component.literal("Edit…"), btn -> minecraft.setScreen(new BaseBoundsScreen(this))).bounds(colL + halfL + 4, vy(85), halfL, 19)
+		Button editBounds = Button.builder(Component.literal("Edit…"), btn -> minecraft.setScreen(new BaseBoundsScreen(this))).bounds(colL + halfL + 4, vy(85), halfL, bh())
 				.tooltip(Tooltip.create(Component.literal("Type the X, Y and Z of each corner (fine adjustments after marking them by walking)."))).build();
 		editBounds.active = bounds;
 		addRenderableWidget(editBounds);
@@ -546,7 +553,7 @@ public final class BuilderMenuScreen extends Screen {
 			BaseData.clearBounds();
 			status = "Base area cleared (base chests are kept).";
 			rebuildWidgets();
-		}).bounds(colL + 2 * (halfL + 4), vy(85), wL - 2 * (halfL + 4), 19).build();
+		}).bounds(colL + 2 * (halfL + 4), vy(85), wL - 2 * (halfL + 4), bh()).build();
 		clearBounds.active = bounds;
 		addRenderableWidget(clearBounds);
 
@@ -560,7 +567,7 @@ public final class BuilderMenuScreen extends Screen {
 				msg += " " + r.unloadedChunks() + " chunk" + (r.unloadedChunks() == 1 ? " isn't" : "s aren't") + " loaded; walk closer and try again.";
 			status = msg;
 			rebuildWidgets();
-		}).bounds(colL, vy(124), wL, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colL, vy(124), wL, bh()).tooltip(Tooltip.create(Component.literal(
 				"Adds every chest and barrel inside the base area (in loaded chunks) as a base chest. Base chests get a blue outline."))).build();
 		selectAll.active = bounds;
 		addRenderableWidget(selectAll);
@@ -571,7 +578,7 @@ public final class BuilderMenuScreen extends Screen {
 				onClose(); // go punch some chests
 			else
 				rebuildWidgets();
-		}).bounds(colL, vy(145), wL, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colL, vy(145), wL, bh()).tooltip(Tooltip.create(Component.literal(
 				"Pick the base chests yourself: walk around and punch chests or barrels inside the base to add them (punch again to remove).\nPress B when you're done."))).build();
 		punch.active = bounds;
 		addRenderableWidget(punch);
@@ -580,18 +587,18 @@ public final class BuilderMenuScreen extends Screen {
 			BaseData.clearChests();
 			status = "Base chest list cleared.";
 			rebuildWidgets();
-		}).bounds(colL, vy(166), half, 19).build();
+		}).bounds(colL, vy(166), half, bh()).build();
 		forget.active = BaseData.chestCount() > 0 && !SurvivalController.isRunning();
 		addRenderableWidget(forget);
 		addRenderableWidget(Button.builder(Component.literal("Base inventory"), btn -> minecraft.setScreen(new BaseInventoryScreen(this)))
-				.bounds(colL + half + 4, vy(166), wL - half - 4, 19).build());
+				.bounds(colL + half + 4, vy(166), wL - half - 4, bh()).build());
 		Button check = Button.builder(Component.literal(BaseData.unscannedCount() > 0 ? "Check new chests (" + BaseData.unscannedCount() + ")" : "Check all chests again"), btn -> {
 			SurvivalController.checkBaseChests(BaseData.unscannedCount() > 0);
 			if (SurvivalController.isRunning())
 				onClose();
 			else
 				rebuildWidgets();
-		}).bounds(colL, vy(187), wL, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colL, vy(187), wL, bh()).tooltip(Tooltip.create(Component.literal(
 				"The bot walks to each base chest, opens it and notes what's inside, so later tasks know what you have.\nChests you open yourself are noted automatically too."))).build();
 		check.active = !busy && BaseData.chestCount() > 0;
 		addRenderableWidget(check);
@@ -610,7 +617,7 @@ public final class BuilderMenuScreen extends Screen {
 				status = msg;
 			}
 			rebuildWidgets();
-		}).bounds(colR, vy(42), halfR, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR, vy(42), halfR, bh()).tooltip(Tooltip.create(Component.literal(
 				"Finds every furnace, blast furnace, smoker, crafting table, stonecutter, smithing table and anvil inside the base area. They get a purple outline."))).build();
 		findStations.active = bounds;
 		addRenderableWidget(findStations);
@@ -621,7 +628,7 @@ public final class BuilderMenuScreen extends Screen {
 				onClose();
 			else
 				rebuildWidgets();
-		}).bounds(colR + halfR + 4, vy(42), colW - halfR - 4, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR + halfR + 4, vy(42), colW - halfR - 4, bh()).tooltip(Tooltip.create(Component.literal(
 				"Pick workstations yourself: punch furnaces, crafting tables and the like inside the base to add or remove them. Press B when done."))).build();
 		pickStations.active = bounds;
 		addRenderableWidget(pickStations);
@@ -629,14 +636,14 @@ public final class BuilderMenuScreen extends Screen {
 			BaseData.clearStations();
 			status = "Workstation list cleared.";
 			rebuildWidgets();
-		}).bounds(colR, vy(63), halfR, 19).build();
+		}).bounds(colR, vy(63), halfR, bh()).build();
 		forgetStations.active = BaseData.stationCount() > 0 && !SurvivalController.isRunning();
 		addRenderableWidget(forgetStations);
 		Button showStations = Button.builder(Component.literal(BotConfig.showStations ? "Outline ON" : "Outline OFF"), btn -> {
 			BotConfig.showStations = !BotConfig.showStations;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(colR + halfR + 4, vy(63), colW - halfR - 4, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR + halfR + 4, vy(63), colW - halfR - 4, bh()).tooltip(Tooltip.create(Component.literal(
 				"ON: the purple outlines of the workstations stay visible in the world all the time.\nOFF: they only show while this tab is open or a survival task is running."))).build();
 		showStations.active = BaseData.stationCount() > 0;
 		addRenderableWidget(showStations);
@@ -651,9 +658,9 @@ public final class BuilderMenuScreen extends Screen {
 			BotConfig.defenseMode = cycle(BotConfig.defenseMode, new String[] { "fight", "flee", "off" }, 1);
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(colR, vy(166), colW, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR, vy(166), colW, bh()).tooltip(Tooltip.create(Component.literal(
 				"Fight or flee: fights when it can win, runs (towards the base) when outnumbered or hurt, and digs in if it can't get away.\nRun away: never fights. Ignore: does nothing about mobs."))).build());
-		addRenderableWidget(Button.builder(Component.literal("All options…"), btn -> switchTo(Tab.OPTIONS)).bounds(colR, vy(187), colW, 19).build());
+		addRenderableWidget(Button.builder(Component.literal("All options…"), btn -> switchTo(Tab.OPTIONS)).bounds(colR, vy(187), colW, bh()).build());
 
 		// --- Bottom row ---
 		Button stop = Button.builder(Component.literal("Stop task"), btn -> {
@@ -678,25 +685,25 @@ public final class BuilderMenuScreen extends Screen {
 		boolean free = !SurvivalController.isRunning() && !BuildController.isRunning() && !ProjectController.isRunning();
 
 		addRenderableWidget(Button.builder(Component.literal("Chop trees…"), btn -> minecraft.setScreen(new OutdoorScreen(this, OutdoorJob.Kind.TREES)))
-				.bounds(colL, vy(42), wL, 19).tooltip(Tooltip.create(Component.literal(
+				.bounds(colL, vy(42), wL, bh()).tooltip(Tooltip.create(Component.literal(
 						"Chop down a tree farm or a forest around you: whole trunks, logs, saplings and apples picked up, saplings planted back, the wood taken to the base chests. Until you stop it, or a set amount.")))
 				.build());
-		addRenderableWidget(Button.builder(Component.literal("Mine…"), btn -> minecraft.setScreen(new MineScreen(this))).bounds(colL, vy(63), wL, 19)
+		addRenderableWidget(Button.builder(Component.literal("Mine…"), btn -> minecraft.setScreen(new MineScreen(this))).bounds(colL, vy(63), wL, bh())
 				.tooltip(Tooltip.create(Component.literal(
 						"Set where your mine starts and what to look for; the bot gets supplies from the base chests, digs down and strip-mines or tunnels, then brings it all home (once, or trip after trip).")))
 				.build());
 		addRenderableWidget(Button.builder(Component.literal("Gather…"), btn -> minecraft.setScreen(new OutdoorScreen(this, OutdoorJob.Kind.GATHER)))
-				.bounds(colL, vy(84), wL, 19).tooltip(Tooltip.create(Component.literal(
+				.bounds(colL, vy(84), wL, bh()).tooltip(Tooltip.create(Component.literal(
 						"Collect sand, gravel, flint, clay, dirt, pumpkins, sugar cane and the like from the surface around you.")))
 				.build());
 
-		addRenderableWidget(Button.builder(Component.literal("Farm…"), btn -> minecraft.setScreen(new FarmScreen(this))).bounds(colL, vy(124), wL, 19)
+		addRenderableWidget(Button.builder(Component.literal("Farm…"), btn -> minecraft.setScreen(new FarmScreen(this))).bounds(colL, vy(124), wL, bh())
 				.tooltip(Tooltip.create(Component.literal(
 						"Find or mark your farms, then harvest what's ripe, replant the same crop in every spot, and put the harvest in the base chests (once, or every few minutes).")))
 				.build());
 		// (user, 24 Oct 20:18: "the hunt button needs a COMPLETE revamp into the husbandry button")
 		addRenderableWidget(Button.builder(Component.literal("Husbandry…"), btn -> minecraft.setScreen(new HusbandryScreen(this)))
-				.bounds(colL, vy(145), wL, 19).tooltip(Tooltip.create(Component.literal(
+				.bounds(colL, vy(145), wL, bh()).tooltip(Tooltip.create(Component.literal(
 						"Look after the animals in your pens by your rules: breed them up to a number, cull the extras for meat (never below a number you set), shear sheep, milk cows, pick up eggs, close the gates behind it. Wild animals only if you allow it.")))
 				.build());
 
@@ -710,7 +717,7 @@ public final class BuilderMenuScreen extends Screen {
 				rebuildWidgets();
 			} else
 				onClose();
-		}).bounds(colL, vy(185), halfL, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colL, vy(185), halfL, bh()).tooltip(Tooltip.create(Component.literal(
 				"Kill the mobs that are coming at you right now (with a sword and shield if you carry them), without going looking for more. Stops once nothing has come at you for 3 seconds.")))
 				.build();
 		guard.active = free;
@@ -723,19 +730,19 @@ public final class BuilderMenuScreen extends Screen {
 				rebuildWidgets();
 			} else
 				onClose();
-		}).bounds(colL + halfL + 4, vy(185), wL - halfL - 4, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colL + halfL + 4, vy(185), wL - halfL - 4, bh()).tooltip(Tooltip.create(Component.literal(
 				"Hunt hostile mobs: seek out zombies, skeletons, spiders, creepers, slimes and the like within " + MobHuntJob.RADIUS
 						+ " blocks of where you stand, kill them and pick up what they drop. Leaves endermen, piglins and other neutral mobs alone. Rests when hurt. Until you press N.")))
 				.build();
 		huntMobs.active = free;
 		addRenderableWidget(huntMobs);
 
-		Button smelt = Button.builder(Component.literal("Smelt…"), btn -> minecraft.setScreen(new SmeltScreen(this))).bounds(colR, vy(42), halfR, 19).tooltip(
+		Button smelt = Button.builder(Component.literal("Smelt…"), btn -> minecraft.setScreen(new SmeltScreen(this))).bounds(colR, vy(42), halfR, bh()).tooltip(
 				Tooltip.create(Component.literal("Smelt ores, food, sand and more with your furnaces, using items and fuel from the base chests."))).build();
 		smelt.active = BaseData.stationCount() > 0;
 		addRenderableWidget(smelt);
 		addRenderableWidget(Button.builder(Component.literal("Craft…"), btn -> minecraft.setScreen(new CraftScreen(this)))
-				.bounds(colR + halfR + 4, vy(42), colW - halfR - 4, 19).tooltip(Tooltip.create(Component.literal(
+				.bounds(colR + halfR + 4, vy(42), colW - halfR - 4, bh()).tooltip(Tooltip.create(Component.literal(
 						"Craft anything in your recipe book from what's in the base chests, including the steps in between (logs → planks → sticks)."))).build());
 
 		String mobs = switch (BotConfig.defenseMode) {
@@ -747,7 +754,7 @@ public final class BuilderMenuScreen extends Screen {
 			BotConfig.defenseMode = cycle(BotConfig.defenseMode, new String[] { "fight", "flee", "off" }, 1);
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(colR, vy(84), colW, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(colR, vy(84), colW, bh()).tooltip(Tooltip.create(Component.literal(
 				"Fight or flee: fights when it can win, runs (towards the base) when outnumbered or hurt, and digs in if it can't get away.\nRun away: never fights. Ignore: does nothing about mobs."))).build());
 
 		Button stop = Button.builder(Component.literal("Stop task"), btn -> {
@@ -771,7 +778,7 @@ public final class BuilderMenuScreen extends Screen {
 			BotConfig.cycleCamera(1);
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(x, y, w, 19).tooltip(Tooltip.create(Component.literal(
+		}).bounds(x, y, w, bh()).tooltip(Tooltip.create(Component.literal(
 				"Still: your screen stays calm while Baritone walks and builds. The server still sees the bot looking at every block it places;\nonly your own view doesn't turn. Follow smoothly: your view turns with the bot, eased. Snap: the view jumps straight to each target\n(abrupt). Takes effect on the next start."))).build());
 	}
 
@@ -833,12 +840,12 @@ public final class BuilderMenuScreen extends Screen {
 		g.text(font, "Base area", colL, vy(30), 0xFFFFFFFF, false);
 		if (BaseData.hasBounds()) {
 			g.text(font, clip(BaseData.sizeText(), colLW), colL, vy(42), 0xFF7FD67F, false);
-			g.text(font, clip(BaseData.boundsText(), colLW), colL, vy(52), 0xFF8A8A8A, false);
+			g.text(font, clip(BaseData.boundsText(), colLW), colL, vy(42) + 10, 0xFF8A8A8A, false);
 		} else if (BaseMarker.isActive(BaseMarker.Target.BASE)) {
 			g.text(font, "Marking corners…", colL, vy(42), 0xFFFFD84A, false);
 		} else {
 			g.text(font, "Not set yet. Start here:", colL, vy(42), 0xFFE8D27A, false);
-			g.text(font, "walk the two corners.", colL, vy(52), 0xFF8A8A8A, false);
+			g.text(font, "walk the two corners.", colL, vy(42) + 10, 0xFF8A8A8A, false);
 		}
 		int n = BaseData.chestCount();
 		String chests = "Base chests: " + n + (n > 0 ? " (" + BaseData.scannedCount() + " checked)" : "");

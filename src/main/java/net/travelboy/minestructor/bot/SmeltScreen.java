@@ -197,8 +197,8 @@ public final class SmeltScreen extends Screen {
 
 	private String note() {
 		if (BaseData.stationCount() == 0)
-			return "Set your furnaces first: \"Find all\" or \"Select\" under Workstations in the Survival tab.";
-		return "Click a row to tick it. − / + change the amount (Shift: 8, Ctrl: 64), click the number to type one, Max uses all. The bot splits the work evenly across furnaces next to each other that aren't in use, and puts the results in the base chests.";
+			return "Set your furnaces first: \"Find all\" or \"Select\" under Workstations in the Project tab.";
+		return "Click a row to tick it. − / + change the amount (Shift: 8, Ctrl: 64), click the number to type one, Max uses all. The work is split evenly across free furnaces next to each other; results go to the base chests.";
 	}
 
 	@Override
@@ -240,7 +240,9 @@ public final class SmeltScreen extends Screen {
 		addRenderableWidget(amountBox);
 
 		int by = top + panelH - 26;
-		int bw = (panelW - 20 - 4 * 4) / 5;
+		// "Wood fuel: OFF" gets the width its label needs; the four short buttons share the rest
+		int ww = font.width("Wood fuel: OFF") + 16;
+		int bw = (panelW - 20 - 4 * 4 - ww) / 4;
 		int x = left + 10;
 		addRenderableWidget(Button.builder(Component.literal("All"), b -> {
 			for (Row r : rows)
@@ -261,8 +263,8 @@ public final class SmeltScreen extends Screen {
 			BotConfig.save();
 			refresh();
 			rebuildWidgets();
-		}).bounds(x, by, bw, 20).tooltip(Tooltip.create(Component.literal("Also burn planks and sticks when there's no coal or charcoal (never logs: make them into planks first)."))).build());
-		x += bw + 4;
+		}).bounds(x, by, ww, 20).tooltip(Tooltip.create(Component.literal("Also burn planks and sticks when there's no coal or charcoal (never logs: make them into planks first)."))).build());
+		x += ww + 4;
 		Button start = Button.builder(Component.literal("Start"), b -> startSmelting()).bounds(x, by, bw, 20).build();
 		start.active = !SurvivalController.isRunning() && !BuildController.isRunning() && BaseData.stationCount() > 0;
 		addRenderableWidget(start);

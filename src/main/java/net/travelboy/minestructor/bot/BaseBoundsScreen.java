@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Edit the base area's two corners by typing their X, Y and Z (opened from the survival tab's
+ * Edit the base area's two corners by typing their X, Y and Z (opened from the Project tab's
  * "Edit…" button), for fine adjustments after marking them by walking.
  *
  * <h2>How</h2>

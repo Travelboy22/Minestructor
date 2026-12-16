@@ -65,6 +65,11 @@ final class DropCollector {
 	 * One tick; returns true when finished. Waits while {@link Guardian} fights (after a fight it
 	 * re-targets). Re-paths every 3 seconds to the nearest wanted drop (drops slide and get pushed).
 	 */
+	/** Baritone was stopped for a moment (a gate shut behind): pick the next item afresh, not "unreachable". */
+	void paused() {
+		chasing = null;
+	}
+
 	boolean tick() {
 		if (done)
 			return true;

@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * The Project screen: set up, start, watch and steer survival project mode
- * ({@link ProjectController}). Opened from the survival tab of {@link BuilderMenuScreen}.
+ * ({@link ProjectController}). Opened from the Project tab of {@link BuilderMenuScreen}.
  *
  * <h2>Layout</h2>
  * <ul>
@@ -52,6 +52,8 @@ public final class ProjectScreen extends Screen {
 
 	private final @Nullable Screen parent;
 	private int left, top, panelW, panelH;
+	/** True on a short window: no subtitle, checklist lines don't wrap (see init). */
+	private boolean compact;
 	private int colW;
 	/** Y of the quick options grid (its label is drawn just above). */
 	private int optY;
@@ -70,7 +72,10 @@ public final class ProjectScreen extends Screen {
 	@Override
 	protected void init() {
 		panelW = Mth.clamp(width - 40, 380, 560);
-		panelH = Mth.clamp(height - 30, 250, 400);
+		// Short windows (the default 854x480 and 1280x720 give 240 GUI pixels): fill the height, and the checklist goes
+		// compact (no subtitle, one line per item) so it stays clear of the quick options.
+		panelH = height - 30 >= 250 ? Math.min(height - 30, 400) : Math.max(200, height - 6);
+		compact = panelH < 250;
 		left = (width - panelW) / 2;
 		top = (height - panelH) / 2;
 		colW = (panelW - 30) / 2;
@@ -196,10 +201,12 @@ public final class ProjectScreen extends Screen {
 		String stLabel = Guardian.active() && ProjectController.isRunning() ? "Defending" : st.label;
 		g.text(font, stLabel, left + panelW - 10 - font.width(stLabel), top + 8, st == ProjectController.State.RUNNING ? GREEN
 				: st == ProjectController.State.PAUSED ? YELLOW : GRAY, false);
-		g.text(font, clip("Builds a schematic from scratch: gathers, crafts, smelts, farms, mines, stays safe, then builds.", panelW - 20), x0, top + 20, DIM, false);
+		if (!compact)
+			g.text(font, clip("Builds a schematic from scratch: gathers, crafts, smelts, farms, mines, stays safe, then builds.", panelW - 20), x0, top + 20, DIM, false);
 
-		drawChecklist(g, x0, top + 36);
-		drawStatus(g, x1, top + 36);
+		int listY = top + (compact ? 22 : 36);
+		drawChecklist(g, x0, listY);
+		drawStatus(g, x1, listY);
 
 		g.text(font, "Quick options", x0, optY - 11, WHITE, false);
 		if (!status.isEmpty())
@@ -211,12 +218,12 @@ public final class ProjectScreen extends Screen {
 	private void drawChecklist(GuiGraphicsExtractor g, int x, int y) {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer p = mc.player;
-		int lh = 11;
+		int lh = compact ? 10 : 11;
 		g.text(font, "Setup", x, y, WHITE, false);
 		y += lh + 1;
 		SchematicPlacement placement = BuildController.choice();
 		y = check(g, x, y, placement != null ? 1 : -1, placement != null ? "Schematic: " + placement.getName() : "Schematic: pick one in the Construction tab");
-		y = check(g, x, y, BaseData.hasBounds() ? 1 : -1, BaseData.hasBounds() ? "Base: " + BaseData.sizeText() : "Base area: set it in the Survival tab");
+		y = check(g, x, y, BaseData.hasBounds() ? 1 : -1, BaseData.hasBounds() ? "Base: " + BaseData.sizeText() : "Base area: set it in the Project tab");
 		boolean survival = p != null && !p.getAbilities().instabuild && !p.isSpectator();
 		y = check(g, x, y, survival ? 1 : -1, survival ? "Survival mode" : "Needs survival mode");
 		int chests = BaseData.chestCount();
@@ -247,6 +254,10 @@ public final class ProjectScreen extends Screen {
 		g.text(font, mark, x + 2, y, color, false);
 		// (test feedback: "Farming and hunting off: eats only the f..." got cut off): long lines wrap
 		// onto the next line instead of ending in "…" (still clipped if they'd run into the quick options).
+		if (compact) { // One line each, so all of them fit above the quick options
+			g.text(font, clip(text, colW - 14), x + 12, y, state < 0 ? RED : 0xFFD0D0D0, false);
+			return y + 10;
+		}
 		List<FormattedCharSequence> parts = font.split(Component.literal(text), colW - 14);
 		for (int i = 0; i < parts.size(); i++) {
 			boolean last = i == parts.size() - 1 || y + 22 > optY - 14;

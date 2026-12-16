@@ -259,6 +259,17 @@ public final class Guardian {
 		return false;
 	}
 
+	/**
+	 * A farm animal that's the player's: in a pen, in the base, or anywhere while husbandry runs. Never hit for standing in
+	 * the way (Baritone walks round it or waits): a cow in the pen gate was being hit to clear the path.
+	 */
+	private static boolean ownAnimal(Mob m) {
+		if (!(m instanceof net.minecraft.world.entity.animal.Animal))
+			return false;
+		BlockPos p = m.blockPosition();
+		return HusbandryJob.isActive() || BaseData.inPen(p) || (BaseData.hasBounds() && BaseData.inBounds(p));
+	}
+
 	/** Calls a no-argument boolean method by name (false if it isn't there). */
 	private static boolean call(Object o, String method) {
 		try {
@@ -319,7 +330,7 @@ public final class Guardian {
 			return;
 		stuckTicks = 0;
 		Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
-		for (Mob m : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(1.8, 1.0, 1.8), m -> m.isAlive() && !offLimits(m, player))) {
+		for (Mob m : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(1.8, 1.0, 1.8), m -> m.isAlive() && !offLimits(m, player) && !ownAnimal(m))) {
 			Vec3 to = m.position().subtract(player.position());
 			if (to.horizontalDistance() < 0.6 || to.normalize().dot(look) > 0.2) { // touching us, or ahead of us
 				blockingUntil.put(m.getUUID(), now + 20_000);
@@ -1121,6 +1132,28 @@ public final class Guardian {
 		return true;
 	}
 
+	/** The nearest mob (not a creeper) standing between us and {@code t}, as clearToward sees it; null if none. */
+	private static @Nullable Mob blockerToward(LocalPlayer player, List<Mob> threats, Mob t) {
+		Vec3 dir = new Vec3(t.getX() - player.getX(), 0, t.getZ() - player.getZ());
+		if (dir.lengthSqr() < 1e-4)
+			return null;
+		dir = dir.normalize();
+		Mob best = null;
+		double bestGap = 99;
+		for (Mob m : threats) {
+			if (m == t || m instanceof Creeper)
+				continue;
+			Vec3 to = new Vec3(m.getX() - player.getX(), 0, m.getZ() - player.getZ());
+			double g = bbGap(player, m);
+			boolean inWay = to.lengthSqr() < 1e-4 || (g < meleeReach(m) + 2.5 && to.normalize().dot(dir) > 0.2);
+			if (inWay && g < bestGap) {
+				bestGap = g;
+				best = m;
+			}
+		}
+		return best;
+	}
+
 	/** Flat unit vector from {@code m} toward {@code me}. */
 	private static Vec3 away(Vec3 me, Mob m) {
 		Vec3 v = new Vec3(me.x - m.getX(), 0, me.z - m.getZ());
@@ -1381,6 +1414,13 @@ public final class Guardian {
 				best = m;
 			}
 		}
+		// Out of reach with another mob in the way: fight the one in the way. The footwork never steps past a mob toward
+		// the target and backs off from it, so holding on to the one behind meant backing away for good with nobody hit.
+		if (best != null && !(best instanceof Creeper) && gap(player, best) > REACH_HIT && !clearToward(player, threats, best)) {
+			Mob blocker = blockerToward(player, threats, best);
+			if (blocker != null)
+				best = blocker;
+		}
 		return best;
 	}
 
@@ -1392,8 +1432,10 @@ public final class Guardian {
 	 * us (in its reach now 3x, within 4.5 blocks 1.6x, further off less with distance), times 1.5 for an archer drawing
 	 * on us, up to 1.5x for one that's nearly dead (finish it: one less hitting us), divided a little for the turn it
 	 * takes to face it (behind us: 1/1.35; the camera turns at its usual smooth speed, about a second for a half turn).
-	 * The current target gets 1.3x so two equal mobs don't flick it back and forth. Small slimes (no damage) wait until
-	 * nothing that hurts is near.
+	 * The current target gets 1.3x so two equal mobs don't flick it back and forth, but only while it is about in our reach.
+	 * A mob already within our sword reach counts 2.5x (between "close" and "in its reach"): with the target a step out
+	 * of reach and another in reach in front, the bot used to back away from the one it could hit; now it turns (at the
+	 * usual smooth speed) and hits that one. Small slimes (no damage) wait until nothing that hurts is near.
 	 */
 	private static double targetScore(LocalPlayer player, Mob m) {
 		double w = weight(m);
@@ -1406,7 +1448,8 @@ public final class Guardian {
 			return m == target ? sc * 1.15 : sc;
 		}
 		double reachOfIt = 1.6 + m.getBbWidth() / 2; // roughly where its melee hits us from
-		double soon = gap <= reachOfIt ? 3.0 : gap <= 4.5 ? 1.6 : 4.0 / (1.0 + gap);
+		// In our own sword reach counts above "close": it can be hit now, while a target further off can't
+		double soon = gap <= reachOfIt ? 3.0 : gap <= REACH_HIT ? 2.5 : gap <= 4.5 ? 1.6 : 4.0 / (1.0 + gap);
 		if (isArcher(m) && targetingMe(m, player))
 			soon = Math.max(soon, 1.5);
 		if (phantom(m))
@@ -1419,7 +1462,7 @@ public final class Guardian {
 			turn = Math.abs(Mth.wrapDegrees(want - player.getYRot())) / 180.0; // 0 ahead .. 1 right behind
 		}
 		double sc = w * soon * hurt / (1.0 + 0.35 * turn);
-		if (m == target)
+		if (m == target && gap <= REACH_HIT + 0.5) // Kept only while it's about in reach: not over one we can hit now
 			sc *= 1.3;
 		return sc;
 	}

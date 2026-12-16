@@ -64,6 +64,19 @@ final class BlockVisit {
 	private String failure = "";
 	/** Guardian epoch when last checked; a change means a fight/escape happened and we must re-walk. */
 	private int epochSeen = Guardian.epoch();
+	/** Bumped when a job stops the walk for a moment (to shut a gate behind it); walks re-plan when it changes. */
+	private static int pauses = 0;
+	private int pausesSeen = pauses;
+
+	/** A job stopped Baritone for a moment (to shut a gate): any visit still walking or turning plans its walk again. */
+	static void paused() {
+		pauses++;
+	}
+
+	/** How many such pauses so far (other walkers compare it to know when to plan their walk again). */
+	static int pauses() {
+		return pauses;
+	}
 
 	BlockVisit(BlockPos pos, String what, Predicate<AbstractContainerMenu> expect) {
 		this.pos = pos.immutable();
@@ -124,6 +137,13 @@ final class BlockVisit {
 		}
 		if (Guardian.active())
 			return; // a fight or escape is going on; carry on afterwards
+		if (pausesSeen != pauses) {
+			pausesSeen = pauses;
+			if (phase == Phase.WALKING || phase == Phase.TURNING) {
+				walk();
+				return;
+			}
+		}
 		if (epochSeen != Guardian.epoch()) {
 			// We were interrupted by a fight or escape and may be somewhere else now: start again.
 			epochSeen = Guardian.epoch();

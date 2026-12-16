@@ -173,14 +173,15 @@ public final class CraftScreen extends Screen {
 		}).bounds(x, by, 26, 20).build());
 		x += 30;
 		int rest = left + panelW - 10 - x;
-		int bw = (rest - 8) / 3;
+		int bw = (rest - 8) / 4; // The "Keep" toggle gets two shares: its label is the longest
+		int kw = rest - 8 - 2 * bw;
 		addRenderableWidget(Button.builder(Component.literal(BotConfig.craftKeepInInventory ? "Keep: inventory" : "Keep: base chests"), b -> {
 			BotConfig.craftKeepInInventory = !BotConfig.craftKeepInInventory;
 			BotConfig.save();
 			rebuildWidgets();
-		}).bounds(x, by, bw, 20).tooltip(Tooltip.create(Component.literal(
+		}).bounds(x, by, kw, 20).tooltip(Tooltip.create(Component.literal(
 				"Where the finished items go: your inventory, or put away in the base chests. Leftover ingredients always go back to the base chests."))).build());
-		x += bw + 4;
+		x += kw + 4;
 		Button craft = Button.builder(Component.literal("Craft"), b -> startCraft()).bounds(x, by, bw, 20).build();
 		craft.active = !SurvivalController.isRunning() && !BuildController.isRunning();
 		addRenderableWidget(craft);

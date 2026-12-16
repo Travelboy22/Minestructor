@@ -360,6 +360,8 @@ public final class RestockTrip {
 
 	/** Guardian epoch when last checked (a change means we were interrupted by a fight). */
 	private static int epochSeen = 0;
+	/** {@link BlockVisit#pauses()} when last checked: a change means the walk was stopped for a moment (a gate shut). */
+	private static int pausesSeen = 0;
 
 	/** Advances the trip by one tick (call every tick while active). */
 	public static void tick() {
@@ -374,6 +376,14 @@ public final class RestockTrip {
 		}
 		if (Guardian.active())
 			return;
+		if (pausesSeen != BlockVisit.pauses()) {
+			pausesSeen = BlockVisit.pauses();
+			if (step == Step.WALKING && current != null) {
+				baritone().getCustomGoalProcess().setGoalAndPath(new GoalGetToBlock(current));
+				timer = 0;
+				return;
+			}
+		}
 		if (epochSeen != Guardian.epoch()) {
 			// A fight or escape interrupted us: redo the current chest from the start.
 			epochSeen = Guardian.epoch();

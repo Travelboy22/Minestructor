@@ -148,7 +148,7 @@ public final class SurvivalController {
 		if (isRunning())
 			return "Already busy: " + state.label.toLowerCase() + ". Stop it first.";
 		if (farms.isEmpty())
-			return "There are no farms yet. Use \"Find farms\" or \"Add farm\".";
+			return "There are no farms yet. Use \"Find farms in base\" or \"Mark a farm\" (Survival tab, Farm...).";
 		if (BotConfig.noFarming)
 			return "Farming is set to DON'T FARM. Allow it in the farm menu first.";
 		BaritoneProfile.apply(Set.of(), true);

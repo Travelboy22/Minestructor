@@ -76,6 +76,11 @@ final class HusbandryJob {
 	private static final List<Task> tasks = new ArrayList<>();
 	private static @Nullable Task current;
 	private static int timer = 0, closeTicks = 0, clickWait = 0, waitLeft = 0, collectPen = 0, gateTicks = 0;
+	/**
+	 * The second gate pass, after cooking and storing the haul: the walk to the furnaces and chests can lead back out
+	 * through a pen gate, which the first pass (before cooking) never saw, so the animals got out.
+	 */
+	private static boolean gatesAfterDeposit = false;
 	private static boolean fetched = false;
 	private static @Nullable DropCollector collector;
 	private static @Nullable DepositTrip deposit;
@@ -156,6 +161,7 @@ final class HusbandryJob {
 		fetched = false;
 		invAtStart = MenuClicker.counts(player);
 		DoorCloser.reset();
+		gatesAfterDeposit = false;
 		stage = Stage.SCAN;
 	}
 
@@ -239,8 +245,10 @@ final class HusbandryJob {
 				tasks.add(current);
 			current = null;
 		}
-		if (stage == Stage.WORK || stage == Stage.COLLECT || stage == Stage.GATES)
+		if (stage == Stage.WORK || stage == Stage.COLLECT || stage == Stage.GATES || stage == Stage.COOK || stage == Stage.DEPOSIT)
 			DoorCloser.observe(player, level);
+		if (stage != Stage.WORK || current == null || current.act() != Act.FEED)
+			putAwayFeed(player);
 		switch (stage) {
 			case SCAN -> scan(player, level);
 			case FETCH -> {
@@ -260,6 +268,8 @@ final class HusbandryJob {
 				startCollect();
 			}
 			case COLLECT -> {
+				if (shutGatesOnTheWay(mc, player, level))
+					return;
 				if (collector != null && !collector.tick())
 					return;
 				collector = null;
@@ -270,9 +280,15 @@ final class HusbandryJob {
 				if (DoorCloser.tick(player, level, true) && ++gateTicks < 60 * 20)
 					return;
 				DoorCloser.cancel();
-				startCook(player);
+				if (gatesAfterDeposit) {
+					gatesAfterDeposit = false;
+					endRound();
+				} else
+					startCook(player);
 			}
 			case COOK -> {
+				if (shutGatesOnTheWay(mc, player, level))
+					return;
 				SmeltJob.tick();
 				if (SmeltJob.isActive())
 					return;
@@ -282,6 +298,8 @@ final class HusbandryJob {
 			}
 			case DEPOSIT -> {
 				if (deposit != null) {
+					if (shutGatesOnTheWay(mc, player, level))
+						return;
 					deposit.tick();
 					if (!deposit.isDone())
 						return;
@@ -289,12 +307,9 @@ final class HusbandryJob {
 						note(p);
 					deposit = null;
 				}
-				if (BotConfig.husbandEvery <= 0) {
-					finish(summary("Done"));
-					return;
-				}
-				waitLeft = BotConfig.husbandEvery * 1200;
-				stage = Stage.WAIT;
+				gatesAfterDeposit = true; // Any gate opened on the way to the furnaces or chests, shut too
+				gateTicks = 0;
+				stage = Stage.GATES;
 			}
 			case WAIT -> {
 				if (FoodManager.isActive()) {
@@ -311,6 +326,24 @@ final class HusbandryJob {
 			default -> {
 			}
 		}
+	}
+
+	/**
+	 * While picking up drops or walking to the furnaces and chests: a gate it opened and is now past is shut right away
+	 * (not at the end of the round, by when the animals had walked out). Returns true while busy at a gate; the walk
+	 * it interrupted is planned again afterwards.
+	 */
+	private static boolean shutGatesOnTheWay(Minecraft mc, LocalPlayer player, Level level) {
+		if (mc.screen != null || !DoorCloser.pending())
+			return false;
+		boolean walking = baritone().getCustomGoalProcess().isActive();
+		if (!DoorCloser.tick(player, level, false, walking))
+			return false;
+		baritone().getPathingBehavior().cancelEverything();
+		BlockVisit.paused();
+		if (collector != null)
+			collector.paused();
+		return true;
 	}
 
 	// ------------------------------------------------------------------ the plan
@@ -411,9 +444,16 @@ final class HusbandryJob {
 	// ------------------------------------------------------------------ doing it
 
 	private static void workTick(Minecraft mc, LocalPlayer player, Level level) {
+		// A gate it came through is shut as soon as it's in reach, like a player shuts it behind them, even on the way to
+		// the first animal: left open while it worked, the animals wandered out.
+		// Any gate it opened is shut as soon as it isn't standing in it, except one on the path it is walking right now.
+		boolean walking = current != null && baritone().getCustomGoalProcess().isActive();
+		if (DoorCloser.pending() && DoorCloser.tick(player, level, false, walking)) {
+			if (current != null)
+				baritone().getPathingBehavior().cancelEverything(); // Stand still for the click; the walk is re-planned after
+			return;
+		}
 		if (current == null) {
-			if (DoorCloser.tick(player, level, false))
-				return; // a gate it came through, in reach: shut it first
 			if (tasks.isEmpty()) {
 				if (BotConfig.husbandWild) {
 					HuntJob.startAt(Set.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT), RAW, 8, BaseLayout.center(), 64);
@@ -461,6 +501,15 @@ final class HusbandryJob {
 		}
 		if (d > 3.0) {
 			if (timer % 20 == 1 || !baritone().getCustomGoalProcess().isActive())
+				// Within 2, not 1: an animal near the fence is reached across it from outside, instead of the bot walking
+				// in through the gate and standing in the open gateway while it works (the herd walked out past it).
+				baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(a.blockPosition(), 2));
+			return;
+		}
+		// Never work from inside an open gateway: it can't shut the gate it's standing in, and the herd walks out past
+		// it. Step on in toward the animal first; the gate is shut behind it once it's clear.
+		if (DoorCloser.inOpenDoorway(player, level)) {
+			if (!baritone().getCustomGoalProcess().isActive())
 				baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(a.blockPosition(), 1));
 			return;
 		}
@@ -536,6 +585,38 @@ final class HusbandryJob {
 		player.swing(InteractionHand.MAIN_HAND);
 	}
 
+	/**
+	 * Animals follow a player holding their food, so the feed is held only while feeding: otherwise the bot walked out
+	 * of the pen with wheat in its hand, the herd behind it, and they were outside before the gate shut.
+	 */
+	private static void putAwayFeed(LocalPlayer player) {
+		Inventory inv = player.getInventory();
+		if (!isFeed(inv.getItem(inv.getSelectedSlot())))
+			return;
+		int pick = -1;
+		for (int i = 0; i < 9; i++) {
+			ItemStack s = inv.getItem(i);
+			if (s.isEmpty()) {
+				pick = i; // An empty hand is best
+				break;
+			}
+			if (pick < 0 && !isFeed(s))
+				pick = i;
+		}
+		if (pick >= 0)
+			inv.setSelectedSlot(pick);
+	}
+
+	/** Breeding food of any kind looked after here (wheat, seeds, carrots...). */
+	private static boolean isFeed(ItemStack s) {
+		if (s.isEmpty())
+			return false;
+		for (String kind : BotConfig.HERD_KINDS)
+			if (foodFor(kind).contains(s.getItem()))
+				return true;
+		return false;
+	}
+
 	/** The animal's own breeding food from the inventory into the hand. */
 	private static boolean selectFood(LocalPlayer player, Animal a) {
 		Inventory inv = player.getInventory();
@@ -598,6 +679,16 @@ final class HusbandryJob {
 		}
 		gateTicks = 0;
 		stage = Stage.GATES;
+	}
+
+	/** The round is over (gates shut, haul stored): stop, or wait for the next round. */
+	private static void endRound() {
+		if (BotConfig.husbandEvery <= 0) {
+			finish(summary("Done"));
+			return;
+		}
+		waitLeft = BotConfig.husbandEvery * 1200;
+		stage = Stage.WAIT;
 	}
 
 	private static void startCook(LocalPlayer player) {
