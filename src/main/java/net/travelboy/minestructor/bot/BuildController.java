@@ -1211,7 +1211,7 @@ public final class BuildController {
 
 		// Safety: pause when hurt (by something that isn't a mob; mobs are the Guardian's job).
 		float health = player.getHealth();
-		if (BotConfig.pauseOnDamage && !projectRound && lastHealth >= 0 && health < lastHealth) {
+		if (BotConfig.pauseOnDamage && !projectRound && lastHealth >= 0 && health < lastHealth && !SurvivalController.fromMob(player)) {
 			lastHealth = health;
 			pause("Took damage");
 			return;

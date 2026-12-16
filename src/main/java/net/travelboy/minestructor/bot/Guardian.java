@@ -598,7 +598,9 @@ public final class Guardian {
 		else
 			startFlee();
 		Mob first = threats.isEmpty() ? null : threats.get(0);
-		if (mode != Mode.FIGHTING || first == null || !(provoked(first) || blocking(first))) // Those already said why
+		// Those already said why; and hunting mobs or standing guard, fighting is the job (no line per mob)
+		boolean quiet = mode == Mode.FIGHTING && (SurvivalController.forcesFight() || first != null && (provoked(first) || blocking(first)));
+		if (!quiet)
 			BuildController.say(net.minecraft.network.chat.Component.literal(mode == Mode.FIGHTING ? "Hostile mob nearby; fighting it." : "Too many mobs; running away.")
 					.withStyle(net.minecraft.ChatFormatting.RED));
 	}
@@ -1819,7 +1821,9 @@ public final class Guardian {
 	/** Danger's over: hand control back to the job. */
 	private static void release() {
 		cleanup();
-		BuildController.say(net.minecraft.network.chat.Component.literal("Safe again; back to work.").withStyle(net.minecraft.ChatFormatting.GRAY));
+		// Not while hunting mobs or standing guard: fighting is the job there, and it said this after every kill
+		if (!SurvivalController.forcesFight())
+			BuildController.say(net.minecraft.network.chat.Component.literal("Safe again; back to work.").withStyle(net.minecraft.ChatFormatting.GRAY));
 		BuildController.resumeAfterThreat();
 		SurvivalController.resumeAfterThreat();
 		ProjectController.resumeAfterThreat();

@@ -74,6 +74,19 @@ public final class SurvivalController {
 	}
 
 	/** "Fight for me" or "Hunt hostile mobs" is running: the guard fights whatever the Mobs setting says. */
+	/**
+	 * The last damage came from a mob (its hit or its arrow). The option is "stop when hurt by other things": a mob
+	 * the Guardian hadn't noticed yet (one behind a wall, an arrow from far off) is its to deal with, not a reason
+	 * to stop the whole job. Anything else is logged with its cause.
+	 */
+	static boolean fromMob(net.minecraft.world.entity.player.Player player) {
+		net.minecraft.world.damagesource.DamageSource src = player.getLastDamageSource();
+		if (src != null && src.getEntity() instanceof net.minecraft.world.entity.Mob)
+			return true;
+		net.travelboy.minestructor.MinestructorMod.LOGGER.info("Minestructor: hurt by {}", src == null ? "something unknown" : src.getMsgId());
+		return false;
+	}
+
 	public static boolean forcesFight() {
 		return state == State.GUARDING || state == State.MOB_HUNTING;
 	}
@@ -416,7 +429,7 @@ public final class SurvivalController {
 		}
 
 		float health = player.getHealth();
-		if (BotConfig.pauseOnDamage && lastHealth >= 0 && health < lastHealth && !forcesFight()) { // Getting hit is expected there
+		if (BotConfig.pauseOnDamage && lastHealth >= 0 && health < lastHealth && !forcesFight() && !fromMob(player)) { // Getting hit is expected there
 			end("Took damage, so I stopped. You're in control.", ChatFormatting.YELLOW);
 			state = State.IDLE;
 			return;

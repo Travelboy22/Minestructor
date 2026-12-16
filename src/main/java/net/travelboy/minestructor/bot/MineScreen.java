@@ -88,7 +88,11 @@ public final class MineScreen extends Screen {
 		int y = top + 34;
 		addRenderableWidget(Button.builder(Component.literal("Set entrance here"), b -> {
 			LocalPlayer p = Minecraft.getInstance().player;
-			if (p != null) {
+			net.minecraft.world.level.block.state.BlockState under = p == null ? null : p.level().getBlockState(p.blockPosition().below());
+			if (p != null && (!p.onGround() || under.is(net.minecraft.tags.BlockTags.LEAVES) || under.is(net.minecraft.tags.BlockTags.LOGS)))
+				// Stairs can't be dug down through a tree (a new world can put you on top of one)
+				status = "Stand on the ground, not on a tree, to set the entrance.";
+			else if (p != null) {
 				BaseData.setMineStart(p.blockPosition(), p.getDirection());
 				status = "Mine entrance set at " + BlockPlacer.fmt(p.blockPosition()) + ", digging " + dirName(p.getDirection()) + ".";
 			}
@@ -232,7 +236,11 @@ public final class MineScreen extends Screen {
 		String where = s == null ? "No entrance set yet: stand where the mine should start, face the way to dig, and click \"Set entrance here\"."
 				: "Entrance " + BlockPlacer.fmt(s) + ", digging " + dirName(BaseData.mineDir())
 						+ (BaseData.mineBottom() != null ? " · stairs reach Y " + BaseData.mineBottom().getY() + ", " + BaseData.mineBranches() + " branch pairs done" : " · nothing dug yet");
-		g.text(font, clip(where, panelW - 20), left + 10, top + 20, s == null ? 0xFFE8D27A : 0xFF909090, false);
+		// The last button's answer goes here, on the top line: lower down it sat behind the "Out of pickaxes" button
+		if (!status.isEmpty())
+			g.text(font, clip(status, panelW - 20), left + 10, top + 20, 0xFFE8D27A, false);
+		else
+			g.text(font, clip(where, panelW - 20), left + 10, top + 20, s == null ? 0xFFE8D27A : 0xFF909090, false);
 
 		g.text(font, "What to mine (click to tick)", left + 10, chipY - 12, 0xFFFFFFFF, false);
 		Ores[] all = Ores.values();
@@ -246,11 +254,12 @@ public final class MineScreen extends Screen {
 			g.text(font, clip(all[i].label, chipW - 24), cx + 21, cy + 6, on ? 0xFFFFFFFF : 0xFF9A9A9A, false);
 		}
 		g.text(font, "How", left + 10, howY, 0xFFFFFFFF, false);
-		if (!status.isEmpty())
-			g.text(font, clip(status, panelW - 20), left + 10, top + panelH - 40, 0xFFE8D27A, false);
-		else if (mode() == MineJob.Mode.FINDER)
-			g.text(font, clip("Ore finder knows where hidden ores are (like x-ray): only use it where that's allowed.", panelW - 20), left + 10, top + panelH - 40,
+		// Beside "How" (lower down it sat behind the "Out of pickaxes" button)
+		if (mode() == MineJob.Mode.FINDER) {
+			int nx = left + 10 + font.width("How") + 10;
+			g.text(font, clip("Ore finder sees hidden ores (like x-ray): only use it where that's allowed.", left + panelW - 10 - nx), nx, howY,
 					0xFFE0A070, false);
+		}
 		super.extractRenderState(g, mouseX, mouseY, a);
 	}
 

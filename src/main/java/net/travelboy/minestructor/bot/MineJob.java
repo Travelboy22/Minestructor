@@ -139,6 +139,10 @@ final class MineJob {
 	private static boolean reachedGoal = false;
 	/** Descent progress: the current stair block and steps dug this trip. */
 	private static BlockPos stairPos = BlockPos.ZERO;
+	/** Times the stairs turned aside this trip (water or lava in the way). */
+	private static int stairTurns = 0;
+	/** The last step floor patched with a throwaway block (each is only tried once). */
+	private static @Nullable BlockPos patchedFloor;
 	private static int stairSteps = 0;
 	/** Planned segments still to dig and the one being dug. */
 	private static final Deque<Segment> segments = new ArrayDeque<>();
@@ -599,6 +603,7 @@ final class MineJob {
 				} else {
 					stairPos = player.blockPosition();
 					stairSteps = 0;
+					stairTurns = 0;
 					stage = Stage.DESCEND;
 				}
 			}
@@ -640,8 +645,35 @@ final class MineJob {
 					phase = 0;
 					return;
 				}
+				// Open air under the next step (the hill slopes down the way the stairs go, or a cave): the stairs
+				// would come out of the ground. Turn into the hill like water or lava.
+				if (dropAhead(level, next) && stairTurns < 3) {
+					for (Direction d : new Direction[] { dir.getCounterClockWise(), dir.getClockWise() }) {
+						BlockPos n = stairPos.relative(d).below();
+						if (d != BaseData.mineDir().getOpposite() && !hazard(level, n, n.above(2)) && !dropAhead(level, n)) {
+							stairTurns++;
+							MineMap.setStairDir(d);
+							problems.add("Open ground ahead at Y " + next.getY() + "; turned the stairs " + d.getName());
+							return;
+						}
+					}
+				}
 				if (hazard(level, next, next.above(2))) {
 					MineMap.addHazard(next);
+					// Water or lava ahead (a lake, an aquifer): turn the stairs left or right and keep going down,
+					// like a player would, instead of giving up near the surface. Never back the way the mine
+					// came (that runs under the stairs), and only a few times.
+					if (stairTurns < 3) {
+						for (Direction d : new Direction[] { dir.getCounterClockWise(), dir.getClockWise() }) {
+							BlockPos n = stairPos.relative(d).below();
+							if (d != BaseData.mineDir().getOpposite() && !hazard(level, n, n.above(2)) && !dropAhead(level, n)) {
+								stairTurns++;
+								MineMap.setStairDir(d);
+								problems.add("Water or lava ahead at Y " + next.getY() + "; turned the stairs " + d.getName());
+								return;
+							}
+						}
+					}
 					problems.add("Hit lava or water digging down at Y " + next.getY() + "; mining from here instead");
 					newLevel(stairPos, dir);
 					targetY = stairPos.getY();
@@ -656,6 +688,17 @@ final class MineJob {
 				if (baritone().getBuilderProcess().isActive() && ++timer < 800)
 					return;
 				baritone().getPathingBehavior().cancelEverything();
+				// A step with no floor (dug out by an earlier trip, or a cave below) can't be walked onto: put a
+				// throwaway block under it first, once.
+				BlockPos floor = next.below();
+				if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP) && !floor.equals(patchedFloor)) {
+					patchedFloor = floor.immutable();
+					for (Item it : THROWAWAY)
+						if (MenuClicker.count(player, it) > 0 && it instanceof net.minecraft.world.item.BlockItem bi) {
+							BlockPlacer.start(List.of(new MaterialReport.Pending(patchedFloor, bi.getBlock().defaultBlockState(), it)), "step", false, false);
+							return;
+						}
+				}
 				baritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(next));
 				phase = 2;
 				timer = 0;
@@ -1070,6 +1113,12 @@ final class MineJob {
 	}
 
 	/** Lava or water in or right next to the blocks about to be dug. */
+	/** No floor under the step and none under that either: a slope, a cave or a ravine, not a one-block hole. */
+	private static boolean dropAhead(Level level, BlockPos step) {
+		BlockPos f = step.below(), g = f.below();
+		return !level.getBlockState(f).isFaceSturdy(level, f, Direction.UP) && !level.getBlockState(g).isFaceSturdy(level, g, Direction.UP);
+	}
+
 	private static boolean hazard(Level level, BlockPos a, BlockPos b) {
 		BlockPos lo = BlockPos.min(a, b).offset(-1, -1, -1), hi = BlockPos.max(a, b).offset(1, 1, 1);
 		for (BlockPos p : BlockPos.betweenClosed(lo, hi))
