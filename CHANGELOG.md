@@ -4,7 +4,7 @@ Rebuilt from the ground up as a clean, standalone mod, then tested feature by fe
 
 Fixes found in testing:
 
-- Husbandry no longer lets animals out. A gate it opened is shut as soon as it is through it (while working, picking up wool and walking to the chests, not only at the end), it never works while standing in an open gateway, it puts the wheat away between feedings so the herd doesn't follow it out, and it never hits its own penned animals for standing in the way.
+- Husbandry no longer lets animals out. A gate it opened is shut as soon as it is through it (while working, picking up wool and walking to the chests, not only at the end), it never works while standing in an open gateway, it puts the wheat away between feedings so the herd doesn't follow it out, it never hits its own penned animals for standing in the way, it never puts down a block by the fence to step over it (the animals followed over that block), and an animal standing right by the gate is now reached instead of given up on.
 - Fight for me no longer backs away for minutes without finishing a mob: when the target is out of reach behind another mob, it fights the one in the way first.
 - Farms: plots hidden behind neighbouring crops are retried from right next to them instead of being skipped.
 - Mining: the stairs turn aside at water, lava or an open hillside and keep going down instead of giving up near the surface; a step with no floor is patched with a block; the entrance can't be set while standing on a tree.

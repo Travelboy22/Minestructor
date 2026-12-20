@@ -75,10 +75,29 @@ final class DoorCloser {
 	/** Forgets everything (start of a cleanup). */
 	/** The player is standing in a door or gate it opened and still has to shut. */
 	static boolean inOpenDoorway(LocalPlayer player, Level level) {
+		return openDoorway(player, level) != null;
+	}
+
+	/** The door or gate it opened, still has to shut and is standing in, or null. */
+	static @org.jspecify.annotations.Nullable BlockPos openDoorway(LocalPlayer player, Level level) {
 		for (BlockPos p : toClose)
 			if (stillOpen(level, p) && inDoorway(player, level, p))
-				return true;
-		return false;
+				return p;
+		return null;
+	}
+
+	/**
+	 * A spot two blocks clear of the door or gate on the side {@code toward} is on (along the way through it), to step
+	 * to before working: "within a block of the animal" can still be the gateway when the animal stands just inside.
+	 */
+	static BlockPos clearOf(Level level, BlockPos door, net.minecraft.world.phys.Vec3 toward) {
+		BlockState s = level.getBlockState(door);
+		net.minecraft.core.Direction.Axis axis = s.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+				? s.getValue(BlockStateProperties.HORIZONTAL_FACING).getAxis() : net.minecraft.core.Direction.Axis.Z;
+		double along = axis == net.minecraft.core.Direction.Axis.X ? toward.x - (door.getX() + 0.5) : toward.z - (door.getZ() + 0.5);
+		net.minecraft.core.Direction d = net.minecraft.core.Direction.fromAxisAndDirection(axis,
+				along >= 0 ? net.minecraft.core.Direction.AxisDirection.POSITIVE : net.minecraft.core.Direction.AxisDirection.NEGATIVE);
+		return door.relative(d, 2);
 	}
 
 	static void reset() {

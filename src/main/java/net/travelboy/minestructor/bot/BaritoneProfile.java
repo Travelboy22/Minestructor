@@ -331,7 +331,19 @@ public final class BaritoneProfile {
 		breakRule();
 	}
 
-	private static boolean finishing = false, climbing = false, projectDone = false, carefulWalk = false, onBuild = false;
+	private static boolean finishing = false, climbing = false, projectDone = false, carefulWalk = false, onBuild = false, penWork = false;
+
+	/**
+	 * Husbandry is working in a pen (feeding, shearing, picking up drops, shutting gates): Baritone may neither place
+	 * nor break anything, so it goes in and out through the gate like a player. It used to put a dirt block by the
+	 * fence to hop over it, and the animals then jumped out over that block.
+	 */
+	static void penWork(boolean on) {
+		if (penWork == on)
+			return;
+		penWork = on;
+		breakRule();
+	}
 
 	/** A {@link CarefulMover} walk is going on: no sprinting. */
 	static void carefulWalk(boolean on) {
@@ -372,10 +384,10 @@ public final class BaritoneProfile {
 			return;
 		try {
 			Settings s = BaritoneAPI.getSettings();
-			set(s.allowBreak, !scaffoldClear && (!finishing || buildBreaks));
+			set(s.allowBreak, !scaffoldClear && (!finishing || buildBreaks) && !penWork);
 			// Nothing placed on the walk home once the project is done (that dirt was never tracked: pink blocks
 			// left on the finished roof).
-			set(s.allowPlace, (!scaffoldClear || climbing) && !projectDone);
+			set(s.allowPlace, (!scaffoldClear || climbing) && !projectDone && !penWork);
 			// No sprinting during the cleanup: it walks on roofs and pillar tops, and sprint momentum slid it off.
 			// And none on a careful walk (the builder's walks to its placing spots) or up on the build.
 			set(s.allowSprint, !scaffoldClear && !carefulWalk && !onBuild && BotConfig.allowSprint);
@@ -568,6 +580,7 @@ public final class BaritoneProfile {
 		projectDone = false;
 		carefulWalk = false;
 		onBuild = false;
+		penWork = false;
 		guardAdded.clear();
 		baseAvoid = List.of();
 	}
