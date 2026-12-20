@@ -6,7 +6,7 @@ name: Publish to CurseForge
 # gradle.properties and the file's changelog from CHANGELOG.md, so a new
 # release only needs those two updated.
 # Needs the repository secret CURSEFORGE_TOKEN (a CurseForge author API token)
-# and the project's CurseForge id in curseforge-id below (0 until the project exists).
+# and the project's CurseForge id in curseforge-id below (Minestructor: 1764584).
 
 on:
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
       - name: Upload to CurseForge
         uses: Kir-Antipov/mc-publish@v3.3
         with:
-          curseforge-id: 0
+          curseforge-id: 1764584
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           files: build/libs/${{ steps.mod.outputs.id }}-${{ steps.mod.outputs.version }}+26.1.2.jar
           name: Minestructor-${{ steps.mod.outputs.version }}-neoforge-26.1.2.jar

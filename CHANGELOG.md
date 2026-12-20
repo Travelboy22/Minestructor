@@ -1,3 +1,20 @@
+# Minestructor 1.0.1 (Minecraft 26.1.2, NeoForge)
+
+Rebuilt from the ground up as a clean, standalone mod, then tested feature by feature in game. Everything the 1.0.0 file did is still here; this release is about it working properly. Needs NeoForge 26.1.2.130 or newer.
+
+Fixes found in testing:
+
+- Husbandry no longer lets animals out. A gate it opened is shut as soon as it is through it (while working, picking up wool and walking to the chests, not only at the end), it never works while standing in an open gateway, it puts the wheat away between feedings so the herd doesn't follow it out, and it never hits its own penned animals for standing in the way.
+- Fight for me no longer backs away for minutes without finishing a mob: when the target is out of reach behind another mob, it fights the one in the way first.
+- Farms: plots hidden behind neighbouring crops are retried from right next to them instead of being skipped.
+- Mining: the stairs turn aside at water, lava or an open hillside and keep going down instead of giving up near the surface; a step with no floor is patched with a block; the entrance can't be set while standing on a tree.
+- "Stop when hurt by other things" no longer stops a task because a mob hit you; mobs are left to the self-defence, as the option says.
+- Hunt hostile mobs and Fight for me no longer post a chat line for every mob.
+- Every menu fits a small window (down to a 427 by 240 GUI); the Mining screen's messages are no longer hidden behind a button; "Add farm" is now "Mark a farm"; old hints pointing to the Survival tab now point to the Project tab.
+- Use MaFgLib 0.5.6: with 0.5.7 the game crashes when a second world is opened in the same session.
+
+Project mode is still early access: have all the materials a build needs in your chests before you start.
+
 # Minestructor 1.0.0 (Minecraft 26.1.2, NeoForge)
 
 First release.

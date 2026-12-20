@@ -209,6 +209,12 @@ Code layout: `net.travelboy.minestructor.MinestructorMod` is the entry point; ev
 
 One branch per Minecraft version. `26.1.2` is the only one so far.
 
+## Links
+
+- CurseForge: https://www.curseforge.com/minecraft/mc-mods/minestructor
+- Source: https://github.com/Travelboy22/Minestructor
+- Issues: https://github.com/Travelboy22/Minestructor/issues
+
 ## License and credit
 
 MIT, see `LICENSE`. Made by Travelboy22. Baritone, Forgematica, MaFgLib and Foxified Class Tweaker belong to their own authors and are not bundled.
