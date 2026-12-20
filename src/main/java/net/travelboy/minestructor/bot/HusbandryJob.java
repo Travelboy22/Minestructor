@@ -503,6 +503,8 @@ final class HusbandryJob {
 			look.step(player);
 		}
 		if (d > 3.0) {
+			// No wheat in hand on the way: the herd follows it, out through the gate too
+			putAwayFeed(player);
 			if (timer % 20 == 1 || !baritone().getCustomGoalProcess().isActive())
 				// Within 2, not 1: an animal near the fence is reached across it from outside, instead of the bot walking
 				// in through the gate and standing in the open gateway while it works (the herd walked out past it).
@@ -513,6 +515,7 @@ final class HusbandryJob {
 		// it. Step on in toward the animal first; the gate is shut behind it once it's clear.
 		BlockPos doorway = DoorCloser.openDoorway(player, level);
 		if (doorway != null) {
+			putAwayFeed(player);
 			// Two blocks past the gate on the animal's side, not "near the animal": with the animal just inside,
 			// near it was still the gateway, and it stood there until it gave up ("couldn't get to a sheep").
 			if (!baritone().getCustomGoalProcess().isActive())

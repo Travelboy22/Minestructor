@@ -171,7 +171,10 @@ final class DoorCloser {
 				BlockPos best = null;
 				BlockHitResult bestHit = null;
 				for (BlockPos p : toClose) {
-					if (inDoorway(player, level, p) || (jobWalking && onPathAhead(player, p)))
+					// Walking: also not while it still brushes the gate block. Baritone cuts the corner past the gatepost, and
+					// shutting the gate then (it was no longer "on the path") pinned it against the fence until it gave up.
+					if (inDoorway(player, level, p) || (jobWalking && (onPathAhead(player, p)
+							|| player.getBoundingBox().inflate(0.35, 0, 0.35).intersects(new AABB(p)))))
 						continue;
 					BlockHitResult h = BlockPlacer.visibleHit(level, player, p);
 					if (h != null) {
