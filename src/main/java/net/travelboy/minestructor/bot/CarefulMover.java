@@ -217,7 +217,7 @@ final class CarefulMover {
 		last = Result.RUNNING;
 		Item dirtItem = null;
 		for (Item it : Scaffold.items())
-			if (player.getInventory().contains(st -> st.is(it)))
+			if (net.travelboy.minestructor.compat.Inv.has(player.getInventory(), st -> st.is(it)))
 				dirtItem = it;
 		if (dirtItem == null || !BlockPlacer.selectItem(player, dirtItem)) {
 			fail(base, "no dirt left to build a pillar with");

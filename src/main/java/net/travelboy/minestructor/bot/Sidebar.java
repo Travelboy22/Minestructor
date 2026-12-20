@@ -1,6 +1,6 @@
 package net.travelboy.minestructor.bot;
 
-import net.minecraft.client.DeltaTracker;
+import net.travelboy.minestructor.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.travelboy.minestructor.compat.GuiGraphicsExtractor;

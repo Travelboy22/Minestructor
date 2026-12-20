@@ -160,7 +160,7 @@ final class MenuClicker {
 		ItemStack existing = to.getItem();
 		int space;
 		if (existing.isEmpty())
-			space = Math.min(to.getMaxStackSize(), item.getDefaultMaxStackSize());
+			space = Math.min(to.getMaxStackSize(), item.getMaxStackSize());
 		else if (existing.is(item))
 			space = Math.min(to.getMaxStackSize(existing), existing.getMaxStackSize()) - existing.getCount();
 		else

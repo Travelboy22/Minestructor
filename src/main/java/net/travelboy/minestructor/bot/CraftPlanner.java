@@ -1,7 +1,7 @@
 package net.travelboy.minestructor.bot;
 
 import net.travelboy.minestructor.compat.RecipeDisplayId;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.client.Minecraft;
@@ -181,23 +181,23 @@ final class CraftPlanner {
 			return out;
 		// 1.21.1: the client has every recipe; the unlocked ones (in the recipe book) are crafted with book clicks
 		net.minecraft.core.RegistryAccess ra = mc.level.registryAccess();
-		for (RecipeHolder<?> h : mc.level.getRecipeManager().getRecipes()) {
+		for (net.minecraft.world.item.crafting.Recipe<?> h : mc.level.getRecipeManager().getRecipes()) {
 			if (!player.getRecipeBook().contains(h))
 				continue;
 			boolean small;
-			if (h.value() instanceof ShapedRecipe s)
+			if (h instanceof ShapedRecipe s)
 				small = s.getWidth() <= 2 && s.getHeight() <= 2;
-			else if (h.value() instanceof ShapelessRecipe s)
+			else if (h instanceof ShapelessRecipe s)
 				small = s.getIngredients().size() <= 4;
 			else
 				continue;
 			List<Ingredient> ings = new ArrayList<>();
-			for (Ingredient ing : h.value().getIngredients())
+			for (Ingredient ing : h.getIngredients())
 				if (!ing.isEmpty())
 					ings.add(ing);
 			if (ings.isEmpty())
 				continue;
-			ItemStack r = h.value().getResultItem(ra);
+			ItemStack r = h.getResultItem(ra);
 			if (r.isEmpty())
 				continue;
 			out.add(new Recipe(new RecipeDisplayId(h), r.getItem(), r.getCount(), ings, small, null));

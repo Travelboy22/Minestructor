@@ -174,8 +174,8 @@ public final class SmeltScreen extends net.travelboy.minestructor.compat.CompatS
 	private static Map<Item, Item> furnaceOutputs(Level level, LocalPlayer player) {
 		Map<Item, Item> out = new HashMap<>();
 		// 1.21.1: furnace recipes straight from the recipe manager, the unlocked ones (recipe book) only
-		for (net.minecraft.world.item.crafting.RecipeHolder<?> h : level.getRecipeManager().getRecipes()) {
-			if (!(h.value() instanceof net.minecraft.world.item.crafting.SmeltingRecipe f) || !player.getRecipeBook().contains(h))
+		for (net.minecraft.world.item.crafting.Recipe<?> h : level.getRecipeManager().getRecipes()) {
+			if (!(h instanceof net.minecraft.world.item.crafting.SmeltingRecipe f) || !player.getRecipeBook().contains(h))
 				continue;
 			try {
 				ItemStack result = f.getResultItem(level.registryAccess());

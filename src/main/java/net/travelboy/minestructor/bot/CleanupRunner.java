@@ -323,7 +323,7 @@ final class CleanupRunner {
 				}
 				net.minecraft.world.item.Item dirtItem = null;
 				for (net.minecraft.world.item.Item it : Scaffold.items())
-					if (player.getInventory().contains(st -> st.is(it))) {
+					if (net.travelboy.minestructor.compat.Inv.has(player.getInventory(), st -> st.is(it))) {
 						dirtItem = it;
 						break;
 					}

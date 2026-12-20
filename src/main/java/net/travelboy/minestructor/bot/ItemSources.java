@@ -147,7 +147,7 @@ final class ItemSources {
 		if (item == Items.CLAY_BALL)
 			return new Source(Kind.SURFACE, "Clay", Set.of(Items.CLAY_BALL), Set.of(Blocks.CLAY), Set.of(), 0, null);
 		if (item == Items.WHEAT_SEEDS)
-			return new Source(Kind.SURFACE, "Seeds (from grass)", Set.of(Items.WHEAT_SEEDS), Set.of(Blocks.SHORT_GRASS, Blocks.TALL_GRASS), Set.of(), 0, null);
+			return new Source(Kind.SURFACE, "Seeds (from grass)", Set.of(Items.WHEAT_SEEDS), Set.of(Blocks.GRASS, Blocks.TALL_GRASS), Set.of(), 0, null);
 		// Cocoa pods grow on jungle trunks only: usually found on an expedition (ExpeditionJob).
 		if (item == Items.COCOA_BEANS)
 			return new Source(Kind.SURFACE, "Cocoa beans", Set.of(Items.COCOA_BEANS), Set.of(Blocks.COCOA), Set.of(), 0, null);

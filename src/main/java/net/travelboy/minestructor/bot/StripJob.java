@@ -451,7 +451,7 @@ final class StripJob {
 				if (rowIndex >= row.size()) {
 					baritone().getPathingBehavior().cancelEverything();
 					BlockPos a = row.get(0), b = row.get(row.size() - 1);
-					collector = new DropCollector(new AABB(Vec3.atLowerCornerOf(BlockPos.min(a, b)), Vec3.atLowerCornerOf(BlockPos.max(a, b)).add(1, 1, 1)).inflate(3, 2, 3),
+					collector = new DropCollector(new AABB(Vec3.atLowerCornerOf(net.travelboy.minestructor.compat.Inv.min(a, b)), Vec3.atLowerCornerOf(net.travelboy.minestructor.compat.Inv.max(a, b)).add(1, 1, 1)).inflate(3, 2, 3),
 							Set.of(s != null ? s : p, p), 200);
 					stage = Stage.COLLECT;
 					return;

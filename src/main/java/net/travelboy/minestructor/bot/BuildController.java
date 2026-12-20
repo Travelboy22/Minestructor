@@ -2024,7 +2024,7 @@ public final class BuildController {
 		// way (dirt, stone, wood): Baritone only uses tools on the hotbar (it dug dirt with a pickaxe).
 		List<net.minecraft.world.level.block.state.BlockState> toBreak = new ArrayList<>(r.breakStates());
 		toBreak.add(net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState());
-		if (player.getInventory().contains(st -> st.is(net.minecraft.tags.ItemTags.PICKAXES)))
+		if (net.travelboy.minestructor.compat.Inv.has(player.getInventory(), st -> st.is(net.minecraft.tags.ItemTags.PICKAXES)))
 			toBreak.add(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()); // (no "wrong tool" warning without one)
 		toBreak.add(net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
 		ToolManager.prepareFor(toBreak);
@@ -2672,10 +2672,10 @@ public final class BuildController {
 			return List.of();
 		List<MaterialReport.Pending> out = new ArrayList<>();
 		for (MaterialReport.Pending b : r.pendingSpecials())
-			if (b.state().getBlock() instanceof net.minecraft.world.level.block.BaseTorchBlock)
+			if (b.state().getBlock() instanceof net.minecraft.world.level.block.TorchBlock)
 				out.add(b);
 		for (MaterialReport.Pending b : r.pendingRegular())
-			if (b.state().getBlock() instanceof net.minecraft.world.level.block.BaseTorchBlock)
+			if (b.state().getBlock() instanceof net.minecraft.world.level.block.TorchBlock)
 				out.add(b);
 		return out;
 	}

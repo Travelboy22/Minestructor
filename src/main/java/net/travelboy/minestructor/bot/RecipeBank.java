@@ -24,7 +24,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
@@ -187,7 +187,7 @@ final class RecipeBank {
 		// the level's recipe manager is the whole truth, modded recipes included. Unlocked ones get a recipe-book id.
 		RegistryAccess ra = level.registryAccess();
 		try {
-			for (RecipeHolder<?> h : level.getRecipeManager().getRecipes())
+			for (Recipe<?> h : level.getRecipeManager().getRecipes())
 				b.addRecipe(h, player.getRecipeBook().contains(h) ? new RecipeDisplayId(h) : null, ra);
 		} catch (Throwable t) {
 			MinestructorMod.LOGGER.warn("Minestructor: couldn't read the recipes; using the built-in table", t);
@@ -201,9 +201,9 @@ final class RecipeBank {
 	 * (blasting, smoking and campfire recipes are skipped: every one of them also exists for the plain furnace).
 	 * Anything odd is ignored, so one strange modded recipe never breaks the rest.
 	 */
-	private void addRecipe(RecipeHolder<?> h, @Nullable RecipeDisplayId id, RegistryAccess ra) {
+	private void addRecipe(Recipe<?> h, @Nullable RecipeDisplayId id, RegistryAccess ra) {
 		try {
-			if (h.value() instanceof ShapedRecipe s) {
+			if (h instanceof ShapedRecipe s) {
 				ItemStack r = s.getResultItem(ra);
 				if (r.isEmpty())
 					return;
@@ -211,7 +211,7 @@ final class RecipeBank {
 				for (Ingredient ing : s.getIngredients())
 					cells.add(items(ing));
 				addCraft(new Craft(r.getItem(), r.getCount(), s.getWidth(), s.getHeight(), cells, id));
-			} else if (h.value() instanceof ShapelessRecipe s) {
+			} else if (h instanceof ShapelessRecipe s) {
 				ItemStack r = s.getResultItem(ra);
 				if (r.isEmpty())
 					return;
@@ -223,7 +223,7 @@ final class RecipeBank {
 					cells.add(opts);
 				}
 				addCraft(new Craft(r.getItem(), r.getCount(), 0, 0, cells, id));
-			} else if (h.value() instanceof SmeltingRecipe s) {
+			} else if (h instanceof SmeltingRecipe s) {
 				ItemStack r = s.getResultItem(ra);
 				if (r.isEmpty() || s.getIngredients().isEmpty())
 					return;

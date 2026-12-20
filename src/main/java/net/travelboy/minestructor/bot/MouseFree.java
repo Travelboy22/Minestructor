@@ -1,12 +1,12 @@
 package net.travelboy.minestructor.bot;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
+import net.travelboy.minestructor.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
-import net.neoforged.neoforge.client.event.InputEvent;
+import net.minecraftforge.client.event.InputEvent;
 
 /**
  * "Free mouse" mode: gives the player their mouse back while the bot keeps working, so they can use

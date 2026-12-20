@@ -602,7 +602,7 @@ public final class RestockTrip {
 		Inventory inv = player.getInventory();
 		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
 			ItemStack s = inv.getItem(i);
-			if (ItemStack.isSameItemSameComponents(s, like) && s.getCount() < s.getMaxStackSize())
+			if (ItemStack.isSameItemSameTags(s, like) && s.getCount() < s.getMaxStackSize())
 				return true;
 		}
 		return false;

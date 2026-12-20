@@ -1,52 +1,71 @@
 plugins {
     id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.149'
 }
 
 version = "${mod_version}+${minecraft_version}"
 group = 'net.travelboy.minestructor'
 base.archivesName = mod_id
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+// Minecraft 1.20.1 runs on Java 17
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 repositories {
-    // Modrinth's Maven: Forgematica, MaFgLib and Foxified Class Tweaker
+    // libs/baritone-api-forge-<version>.jar (Baritone's GitHub release; not on a Maven)
+    flatDir { dirs 'libs' }
+    // Modrinth's Maven: Forgematica and MaFgLib
     exclusiveContent {
         forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
 }
 
-dependencies {
-    // Baritone API for NeoForge (from Baritone's GitHub releases; not on a Maven): libs/
-    compileOnly files(baritone_jar)
-    runtimeOnly files(baritone_jar)
-    // Forgematica (the NeoForge port of Litematica) and MaFgLib (its MaLiLib port)
-    compileOnly "maven.modrinth:forgematica:${forgematica_version}"
-    runtimeOnly "maven.modrinth:forgematica:${forgematica_version}"
-    compileOnly "maven.modrinth:mafglib:${mafglib_version}"
-    runtimeOnly "maven.modrinth:mafglib:${mafglib_version}"
-}
-
-neoForge {
-    version = project.neo_version
+legacyForge {
+    version = project.forge_version
 
     runs {
         client { client() }
-        configureEach { logLevel = org.slf4j.event.Level.INFO }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+            // Baritone's and Forgematica's mixin refmaps use Forge's production (SRG) names; the dev game runs
+            // with readable names, so mixin must translate the refmaps (ForgeGradle used to set this up)
+            systemProperty 'mixin.env.remapRefMap', 'true'
+            systemProperty 'mixin.env.refMapRemappingFile', file('build/moddev/artifacts/intermediateToNamed.srg').absolutePath
+        }
     }
 
     mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-        }
+        "${mod_id}" { sourceSet sourceSets.main }
     }
+}
+
+mixin {
+    add sourceSets.main, 'minestructor.refmap.json'
+    config 'minestructor.mixins.json'
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    // Baritone API for Forge (from Baritone's GitHub releases; not on a Maven): libs/
+    modCompileOnly ":baritone-api-forge:${baritone_version}"
+    modRuntimeOnly ":baritone-api-forge:${baritone_version}"
+    // Forgematica (the Forge port of Litematica) and MaFgLib (its MaLiLib port)
+    modCompileOnly "maven.modrinth:forgematica:${forgematica_version}"
+    modRuntimeOnly "maven.modrinth:forgematica:${forgematica_version}"
+    modCompileOnly "maven.modrinth:mafglib:${mafglib_version}"
+    modRuntimeOnly "maven.modrinth:mafglib:${mafglib_version}"
 }
 
 tasks.named('processResources', ProcessResources).configure {
     def props = [mod_version: mod_version]
     inputs.properties props
-    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+    filesMatching('META-INF/mods.toml') { expand props }
+}
+
+jar {
+    manifest {
+        attributes('MixinConfigs': 'minestructor.mixins.json')
+    }
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += ['-Xmaxerrs', '5000'] }

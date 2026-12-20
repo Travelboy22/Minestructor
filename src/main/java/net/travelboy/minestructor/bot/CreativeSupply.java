@@ -45,7 +45,7 @@ public final class CreativeSupply {
 	public static boolean canUse() {
 		Minecraft mc = Minecraft.getInstance();
 		LocalPlayer p = mc.player;
-		return p != null && mc.gameMode != null && mc.gameMode.getPlayerMode().isCreative() && p.hasInfiniteMaterials();
+		return p != null && mc.gameMode != null && mc.gameMode.getPlayerMode().isCreative() && p.getAbilities().instabuild;
 	}
 
 	/**

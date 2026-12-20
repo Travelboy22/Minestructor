@@ -1,7 +1,7 @@
 package net.travelboy.minestructor.bot;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
+import net.travelboy.minestructor.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;

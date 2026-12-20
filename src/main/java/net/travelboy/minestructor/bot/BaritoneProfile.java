@@ -8,7 +8,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.BarrelBlock;
-import net.minecraft.world.level.block.BaseTorchBlock;
+import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -536,7 +536,7 @@ public final class BaritoneProfile {
 			for (Block b : BuiltInRegistries.BLOCK) {
 				var st = b.defaultBlockState();
 				if (b instanceof ChestBlock || b instanceof BarrelBlock || b instanceof CraftingTableBlock || b instanceof AbstractFurnaceBlock || b instanceof BedBlock
-						|| b instanceof BaseTorchBlock || b instanceof FenceGateBlock || st.is(BlockTags.DOORS) || st.is(BlockTags.TRAPDOORS) || st.is(BlockTags.IMPERMEABLE)
+						|| b instanceof TorchBlock || b instanceof FenceGateBlock || st.is(BlockTags.DOORS) || st.is(BlockTags.TRAPDOORS) || st.is(BlockTags.IMPERMEABLE)
 						|| st.is(BlockTags.WOOL) || st.is(BlockTags.WOOL_CARPETS) || st.is(BlockTags.BANNERS) || b == Blocks.BOOKSHELF || b == Blocks.LANTERN
 						|| b == Blocks.SOUL_LANTERN || BuiltInRegistries.BLOCK.getKey(b).getPath().endsWith("glass_pane"))
 					l.add(b);

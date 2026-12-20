@@ -9,4 +9,4 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
-rootProject.name = 'minestructor-1.21.1'
+rootProject.name = 'minestructor-1.20.1'

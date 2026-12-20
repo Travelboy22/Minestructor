@@ -39,7 +39,7 @@ public abstract class CameraFreecamMixin {
 	protected abstract void setPosition(Vec3 position);
 
 	@Shadow
-	protected abstract void setRotation(float yRot, float xRot, float roll);
+	protected abstract void setRotation(float yRot, float xRot); // 1.20.1: no roll
 
 	// 1.21.1: Camera.setup(level, entity, detached, mirrored, partialTicks) places the camera
 	@Inject(method = "setup", at = @At("TAIL"))
@@ -47,7 +47,7 @@ public abstract class CameraFreecamMixin {
 		if (!Freecam.moving() || entity == null)
 			return;
 		Freecam.update(entity.getEyePosition(partialTicks), entity.getViewYRot(partialTicks), entity.getViewXRot(partialTicks), entity);
-		setRotation(Freecam.yaw(), Freecam.pitch(), 0f);
+		setRotation(Freecam.yaw(), Freecam.pitch());
 		setPosition(Freecam.position());
 		detached = Freecam.detached();
 	}

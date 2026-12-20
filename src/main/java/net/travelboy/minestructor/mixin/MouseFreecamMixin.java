@@ -32,7 +32,7 @@ public abstract class MouseFreecamMixin {
 	private double accumulatedDY;
 
 	@Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
-	private void minestructor$freecam(double mousea, CallbackInfo ci) {
+	private void minestructor$freecam(CallbackInfo ci) { // 1.20.1: turnPlayer() has no argument
 		if (!Freecam.enabled())
 			return;
 		Freecam.mouse(accumulatedDX, accumulatedDY);

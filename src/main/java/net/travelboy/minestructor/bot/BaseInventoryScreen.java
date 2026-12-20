@@ -124,7 +124,7 @@ public final class BaseInventoryScreen extends net.travelboy.minestructor.compat
 					g.fill(l.x, ry, l.x + cw, ry + ROW_H, 0x303FB4FF);
 				g.fakeItem(new ItemStack(r.item()), l.x + 2, ry + 2);
 				String count = String.format(Locale.ROOT, "%,d", r.count());
-				int stacks = r.count() / Math.max(1, r.item().getDefaultMaxStackSize());
+				int stacks = r.count() / Math.max(1, r.item().getMaxStackSize());
 				String extra = stacks >= 2 ? "  (" + stacks + " stacks)" : "";
 				int countW = font.width(count + extra);
 				g.text(font, clip(MaterialReport.itemName(r.item()), cw - 40 - countW), l.x + 22, ry + 6, 0xFFFFFFFF, false);

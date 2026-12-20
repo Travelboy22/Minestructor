@@ -1,18 +1,19 @@
 package net.travelboy.minestructor.bot;
 
 import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.DeltaTracker;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.common.MinecraftForge;
 
 import net.travelboy.minestructor.MinestructorMod;
 
@@ -50,7 +51,7 @@ import org.lwjgl.glfw.GLFW;
  *
  * <h2>Porting notes</h2>
  * 26.x: {@code KeyMapping.Category} objects must be registered ({@code registerCategory}) and
- * {@code ResourceLocation} replaced {@code ResourceLocation}. {@code RegisterGuiLayersEvent#registerAboveAll}
+ * {@code ResourceLocation} replaced {@code ResourceLocation}. {@code RegisterGuiOverlaysEvent#registerAboveAll}
  * takes a layer id and a {@code (GuiGraphicsExtractor, DeltaTracker)} callback.
  */
 public final class MinestructorClient {
@@ -74,22 +75,22 @@ public final class MinestructorClient {
 		BotConfig.load();
 		modBus.addListener(MinestructorClient::registerKeys);
 		modBus.addListener(MinestructorClient::registerGuiLayers);
-		NeoForge.EVENT_BUS.addListener(MinestructorClient::onClientTick);
-		NeoForge.EVENT_BUS.addListener(net.travelboy.minestructor.compat.Gizmos::render); // world outlines (26.x has Gizmos built in)
-		NeoForge.EVENT_BUS.addListener(Scaffold::onRightClickBlock);
-		NeoForge.EVENT_BUS.addListener(ChestSelector::onInteraction);
-		NeoForge.EVENT_BUS.addListener(ContainerWatcher::onRightClickBlock);
-		NeoForge.EVENT_BUS.addListener(MouseFree::onMouseButton);
-		NeoForge.EVENT_BUS.addListener(Freecam::onMouseButton); // Freecam's events
-		NeoForge.EVENT_BUS.addListener(Freecam::onScroll);
-		NeoForge.EVENT_BUS.addListener(Freecam::onRenderHand);
-		NeoForge.EVENT_BUS.addListener(Freecam::onGuiLayer);
-		NeoForge.EVENT_BUS.addListener(Freecam::onScreenRender);
-		NeoForge.EVENT_BUS.addListener(Freecam::onScreenOpening); // No chat or inventory in freecam
-		NeoForge.EVENT_BUS.addListener(Freecam::onScreenClick); // Looking around behind hidden screens
-		NeoForge.EVENT_BUS.addListener(Freecam::onScreenRelease);
-		NeoForge.EVENT_BUS.addListener(Freecam::onScreenKey);
-		NeoForge.EVENT_BUS.addListener(Freecam::onScreenChar);
+		MinecraftForge.EVENT_BUS.addListener(MinestructorClient::onClientTick);
+		MinecraftForge.EVENT_BUS.addListener(net.travelboy.minestructor.compat.Gizmos::render); // world outlines (26.x has Gizmos built in)
+		MinecraftForge.EVENT_BUS.addListener(Scaffold::onRightClickBlock);
+		MinecraftForge.EVENT_BUS.addListener(ChestSelector::onInteraction);
+		MinecraftForge.EVENT_BUS.addListener(ContainerWatcher::onRightClickBlock);
+		MinecraftForge.EVENT_BUS.addListener(MouseFree::onMouseButton);
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onMouseButton); // Freecam's events
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onScroll);
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onRenderHand);
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onGuiLayer);
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onScreenRender);
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onScreenOpening); // No chat or inventory in freecam
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onScreenClick); // Looking around behind hidden screens
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onScreenRelease);
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onScreenKey);
+		MinecraftForge.EVENT_BUS.addListener(Freecam::onScreenChar);
 	}
 
 	/** Registers the key category and the B / N keys. */
@@ -101,17 +102,19 @@ public final class MinestructorClient {
 	}
 
 	/** Registers the HUD layers (drawn above everything else). */
-	private static void registerGuiLayers(RegisterGuiLayersEvent event) {
+	private static void registerGuiLayers(RegisterGuiOverlaysEvent event) {
 		// 1.21.1 layers draw with GuiGraphics: wrapped in the 26.x-named GuiGraphicsExtractor the HUD code uses
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "sidebar"), (g, d) -> Sidebar.render(new GuiGraphicsExtractor(g), d));
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "chest_selection"), (g, d) -> ChestSelector.renderHud(new GuiGraphicsExtractor(g), d));
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "base_marking"), (g, d) -> BaseMarker.renderHud(new GuiGraphicsExtractor(g), d));
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "mouse_free"), (g, d) -> MouseFree.renderHud(new GuiGraphicsExtractor(g), d));
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "freecam"), (g, d) -> Freecam.renderHud(new GuiGraphicsExtractor(g), d));
+		event.registerAboveAll("sidebar", (gui, g, pt, w, h) -> Sidebar.render(new GuiGraphicsExtractor(g), new DeltaTracker(pt)));
+		event.registerAboveAll("chest_selection", (gui, g, pt, w, h) -> ChestSelector.renderHud(new GuiGraphicsExtractor(g), new DeltaTracker(pt)));
+		event.registerAboveAll("base_marking", (gui, g, pt, w, h) -> BaseMarker.renderHud(new GuiGraphicsExtractor(g), new DeltaTracker(pt)));
+		event.registerAboveAll("mouse_free", (gui, g, pt, w, h) -> MouseFree.renderHud(new GuiGraphicsExtractor(g), new DeltaTracker(pt)));
+		event.registerAboveAll("freecam", (gui, g, pt, w, h) -> Freecam.renderHud(new GuiGraphicsExtractor(g), new DeltaTracker(pt)));
 	}
 
 	/** Runs once per client tick; see the class comment for the order and why. */
-	private static void onClientTick(ClientTickEvent.Post event) {
+	private static void onClientTick(TickEvent.ClientTickEvent event) {
+		if (event.phase != TickEvent.Phase.END)
+			return; // 1.20.1: one event per tick phase; the 1.21+ code ran after the tick (Post)
 		Minecraft mc = Minecraft.getInstance();
 		LitematicaGuard.tick(); // once: Litematica's setup really ran
 		BlockPlacer.keySafety(); // never leave movement/sneak keys held

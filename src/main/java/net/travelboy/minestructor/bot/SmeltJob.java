@@ -465,7 +465,7 @@ final class SmeltJob {
 		List<Load> chunks = new ArrayList<>();
 		for (Map.Entry<Item, Integer> e : avail.entrySet()) {
 			int a = e.getValue();
-			int cap = Math.min(share, e.getKey().getDefaultMaxStackSize());
+			int cap = Math.min(share, e.getKey().getMaxStackSize());
 			while (a > 0) {
 				int c = Math.min(cap, a);
 				chunks.add(new Load(BlockPos.ZERO, Stations.Type.FURNACE, e.getKey(), c));
@@ -502,7 +502,7 @@ final class SmeltJob {
 				double per = itemsPerFuel(level, fe.getKey());
 				if (per <= 0 || fe.getValue() <= 0)
 					continue;
-				int canDo = (int) Math.floor(Math.min(fe.getValue(), fe.getKey().getDefaultMaxStackSize()) * per);
+				int canDo = (int) Math.floor(Math.min(fe.getValue(), fe.getKey().getMaxStackSize()) * per);
 				if (canDo <= 0)
 					continue;
 				count = Math.min(count, canDo);

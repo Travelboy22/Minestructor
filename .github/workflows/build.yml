@@ -14,7 +14,7 @@ jobs:
         with:
           distribution: temurin
           java-version: |
-            21
+            17
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
         run: |
@@ -22,5 +22,5 @@ jobs:
           ./gradlew build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: minestructor-neoforge-1.21.1
+          name: minestructor-forge-1.20.1
           path: build/libs/*.jar

@@ -243,12 +243,15 @@ public final class ProjectController {
 	/** Some action of the plan produces one of these items (crafted, smelted or gathered). */
 	private static boolean planMakesAny(ProjectPlanner.Plan plan, Set<Item> items) {
 		for (ProjectPlanner.Action a : plan.actions()) {
-			boolean makes = switch (a) {
-				case ProjectPlanner.Craft c -> items.contains(c.recipe().result());
-				case ProjectPlanner.Smelt s -> items.contains(s.output());
-				case ProjectPlanner.Gather g -> g.source().items().stream().anyMatch(items::contains);
-				case ProjectPlanner.Missing m -> false;
-			};
+			boolean makes;
+			if (a instanceof ProjectPlanner.Craft c)
+				makes = items.contains(c.recipe().result());
+			else if (a instanceof ProjectPlanner.Smelt s)
+				makes = items.contains(s.output());
+			else if (a instanceof ProjectPlanner.Gather g)
+				makes = g.source().items().stream().anyMatch(items::contains);
+			else
+				makes = false;
 			if (makes)
 				return true;
 		}
@@ -1804,12 +1807,15 @@ public final class ProjectController {
 
 	/** The goal label an action works toward (by the item it produces), for chat and the sidebar. */
 	private static String goalFor(ProjectPlanner.Action a, Map<Item, String> goalByItem) {
-		Item i = switch (a) {
-			case ProjectPlanner.Craft c -> c.recipe().result();
-			case ProjectPlanner.Smelt s -> s.output();
-			case ProjectPlanner.Gather g -> g.source().items().isEmpty() ? null : g.source().items().iterator().next();
-			case ProjectPlanner.Missing m -> m.item();
-		};
+		Item i;
+		if (a instanceof ProjectPlanner.Craft c)
+			i = c.recipe().result();
+		else if (a instanceof ProjectPlanner.Smelt s)
+			i = s.output();
+		else if (a instanceof ProjectPlanner.Gather g)
+			i = g.source().items().isEmpty() ? null : g.source().items().iterator().next();
+		else
+			i = ((ProjectPlanner.Missing) a).item();
 		String g = i == null ? null : goalByItem.get(i);
 		return g != null ? g : "Materials for the build";
 	}
@@ -1932,8 +1938,8 @@ public final class ProjectController {
 			boolean nightSafeOnly) {
 		if (blocked(a.key()))
 			return false;
-		switch (a) {
-			case ProjectPlanner.Craft c -> {
+		// (Java 17: no pattern switch on 1.20.1)
+		if (a instanceof ProjectPlanner.Craft c) {
 				RecipeBank.Craft rec = c.recipe();
 				if (!craftableNow(rec, stock))
 					return false;
@@ -1958,8 +1964,7 @@ public final class ProjectController {
 				}
 				fail(a.key());
 				return false;
-			}
-			case ProjectPlanner.Smelt s -> {
+			} else if (a instanceof ProjectPlanner.Smelt s) {
 				if (stock.getOrDefault(s.input(), 0) <= 0)
 					return false;
 				if (Stations.live(List.of(Stations.Type.FURNACE, Stations.Type.BLAST_FURNACE, Stations.Type.SMOKER)).isEmpty())
@@ -1975,8 +1980,7 @@ public final class ProjectController {
 						outputs.add(os.output());
 					}
 				return startSmelt(what, goalLabel, a.key(), outputs, stock);
-			}
-			case ProjectPlanner.Gather g -> {
+			} else if (a instanceof ProjectPlanner.Gather g) {
 				ItemSources.Source src = g.source();
 				if (src.pickTier() > bestPickTier(player, stock))
 					return false;
@@ -2045,11 +2049,9 @@ public final class ProjectController {
 					}
 				}
 				return false;
-			}
-			default -> {
+			} else {
 				return false;
 			}
-		}
 	}
 
 	/**

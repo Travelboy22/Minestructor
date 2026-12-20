@@ -120,7 +120,7 @@ final class DepositTrip {
 					holdsSame = true;
 			int used = 0;
 			for (Map.Entry<Item, Integer> e : known.entrySet())
-				used += (e.getValue() + e.getKey().getDefaultMaxStackSize() - 1) / Math.max(1, e.getKey().getDefaultMaxStackSize());
+				used += (e.getValue() + e.getKey().getMaxStackSize() - 1) / Math.max(1, e.getKey().getMaxStackSize());
 			int capacity = level != null ? capacity(level, p) : 27;
 			if (holdsSame)
 				same.add(p);

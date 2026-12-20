@@ -1,6 +1,6 @@
 package net.travelboy.minestructor.bot;
 
-import net.minecraft.client.DeltaTracker;
+import net.travelboy.minestructor.compat.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
@@ -17,7 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import net.neoforged.neoforge.client.event.InputEvent;
+import net.minecraftforge.client.event.InputEvent;
 
 import org.jetbrains.annotations.Nullable;
 

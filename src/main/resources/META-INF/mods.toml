@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[4,)"
+loaderVersion="[47,)"
 license="MIT"
 issueTrackerURL="https://github.com/Travelboy22/Minestructor/issues"
 
@@ -13,42 +13,39 @@ description='''Turns your own character into a builder bot: it builds the select
 # Client-only: servers neither need nor check it
 displayTest="IGNORE_ALL_VERSION"
 
-[[mixins]]
-config="minestructor.mixins.json"
-
 [[dependencies.minestructor]]
-modId="neoforge"
-type="required"
-versionRange="[21.1.268,)"
+modId="forge"
+mandatory=true
+versionRange="[47.4,)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies.minestructor]]
 modId="minecraft"
-type="required"
-versionRange="[1.21.1]"
+mandatory=true
+versionRange="[1.20.1,1.21)"
 ordering="NONE"
 side="CLIENT"
 
-# Minestructor drives Baritone and reads Litematica placements: without them it can't run, so NeoForge
+# Minestructor drives Baritone and reads Litematica placements: without them it can't run, so Forge
 # says so on its missing-mods screen instead of crashing. ("baritoe" is the mod id Baritone's own jar declares.)
 [[dependencies.minestructor]]
 modId="baritoe"
-type="required"
-versionRange="[1.11.3,)"
+mandatory=true
+versionRange="[1.10.5,)"
 ordering="AFTER"
 side="CLIENT"
 
 [[dependencies.minestructor]]
 modId="forgematica"
-type="required"
-versionRange="[0.4.3,)"
+mandatory=true
+versionRange="[0.1.13,)"
 ordering="AFTER"
 side="CLIENT"
 
 [[dependencies.minestructor]]
 modId="mafglib"
-type="required"
-versionRange="[0.4.3,)"
+mandatory=true
+versionRange="[0.1.14,)"
 ordering="AFTER"
 side="CLIENT"

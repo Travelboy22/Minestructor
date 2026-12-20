@@ -29,10 +29,10 @@ public abstract class CompatScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+	public void renderBackground(GuiGraphics g) {
 		if (drawing)
 			return; // already drawn, under everything
-		extractBackground(new GuiGraphicsExtractor(g), mouseX, mouseY, partialTick);
+		extractBackground(new GuiGraphicsExtractor(g), 0, 0, 0f);
 	}
 
 	/** Background, then the widgets (1.21.1's Screen.render draws the background itself first). */
@@ -41,12 +41,22 @@ public abstract class CompatScreen extends Screen {
 	}
 
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(g.raw(), mouseX, mouseY, partialTick);
+		super.renderBackground(g.raw()); // 1.20.1: just the dimmed backdrop
 	}
 
 	/** The dimmed backdrop behind a menu (26.x name). */
 	public void extractTransparentBackground(GuiGraphicsExtractor g) {
-		renderTransparentBackground(g.raw());
+		super.renderBackground(g.raw()); // 1.20.1
+	}
+
+	/** 1.20.1 scrolls with one amount; 1.20.2+ (and the screens) with horizontal and vertical. */
+	@Override
+	public boolean mouseScrolled(double x, double y, double delta) {
+		return mouseScrolled(x, y, 0, delta);
+	}
+
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		return super.mouseScrolled(x, y, scrollY);
 	}
 
 	@Override

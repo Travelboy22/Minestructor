@@ -63,7 +63,7 @@ final class ClickGuard {
 			Item want = item;
 			if (want == null)
 				for (Item it : Scaffold.items())
-					if (player.getInventory().contains(st -> st.is(it))) {
+					if (net.travelboy.minestructor.compat.Inv.has(player.getInventory(), st -> st.is(it))) {
 						want = it;
 						break;
 					}

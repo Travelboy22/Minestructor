@@ -194,7 +194,7 @@ final class MineMap {
 	/** True if a remembered hazard is within {@code r} blocks of the box. */
 	static boolean hazardNear(BlockPos a, BlockPos b, int r) {
 		sync();
-		BlockPos lo = BlockPos.min(a, b).offset(-r, -r, -r), hi = BlockPos.max(a, b).offset(r, r, r);
+		BlockPos lo = net.travelboy.minestructor.compat.Inv.min(a, b).offset(-r, -r, -r), hi = net.travelboy.minestructor.compat.Inv.max(a, b).offset(r, r, r);
 		for (BlockPos h : hazards)
 			if (h.getX() >= lo.getX() && h.getX() <= hi.getX() && h.getY() >= lo.getY() && h.getY() <= hi.getY() && h.getZ() >= lo.getZ() && h.getZ() <= hi.getZ())
 				return true;
@@ -276,7 +276,7 @@ final class MineMap {
 	}
 
 	private static boolean passable(net.minecraft.world.level.block.state.BlockState s) {
-		return s.isAir() || s.getBlock() instanceof net.minecraft.world.level.block.BaseTorchBlock || (s.canBeReplaced() && s.getFluidState().isEmpty());
+		return s.isAir() || s.getBlock() instanceof net.minecraft.world.level.block.TorchBlock || (s.canBeReplaced() && s.getFluidState().isEmpty());
 	}
 
 	/**
@@ -410,7 +410,8 @@ final class MineMap {
 		if (!(root.get(WorldStore.dimension()) instanceof JsonObject o))
 			return;
 		try {
-			if (o.get("stairDir") instanceof JsonElement sd && sd.isJsonPrimitive())
+			JsonElement sd = o.get("stairDir");
+			if (sd != null && sd.isJsonPrimitive())
 				stairDir = Direction.byName(sd.getAsString());
 			if (o.get("levels") instanceof JsonArray la)
 				for (JsonElement el : la) {

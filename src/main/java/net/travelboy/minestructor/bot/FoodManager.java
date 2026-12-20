@@ -2,7 +2,6 @@ package net.travelboy.minestructor.bot;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodProperties;
@@ -77,7 +76,7 @@ public final class FoodManager {
 
 	/** True if the bot may eat this item on its own (see {@link #AVOID}). */
 	public static boolean isSafeFood(ItemStack s) {
-		return !s.isEmpty() && s.has(DataComponents.FOOD) && !AVOID.contains(s.getItem());
+		return !s.isEmpty() && s.isEdible() && !AVOID.contains(s.getItem()); // 1.20.1: no FOOD component yet
 	}
 
 	/** Number of safe food items in the inventory. */
@@ -104,11 +103,11 @@ public final class FoodManager {
 			ItemStack s = inv.getItem(i);
 			if (!isSafeFood(s))
 				continue;
-			FoodProperties f = s.get(DataComponents.FOOD);
+			FoodProperties f = s.getItem().getFoodProperties(s, p);
 			if (f == null)
 				continue;
-			int n = f.nutrition();
-			int score = n <= missing ? 100 + n * 4 + (int) f.saturation() : 50 - n; // fits: bigger is better; overfills: smaller is better
+			int n = f.getNutrition();
+			int score = n <= missing ? 100 + n * 4 + (int) (f.getSaturationModifier() * n * 2) : 50 - n; // fits: bigger is better; overfills: smaller is better
 			if (Inventory.isHotbarSlot(i))
 				score += 1; // no swap needed
 			if (score > bestScore) {

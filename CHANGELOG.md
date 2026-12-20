@@ -1,9 +1,9 @@
-# Minestructor 1.0.1 (Minecraft 1.21.1, NeoForge)
+# Minestructor 1.0.1 (Minecraft 1.20.1, Forge)
 
-First build for Minecraft 1.21.1 (NeoForge 21.1.268 or newer, Baritone API 1.11.3, Forgematica 0.4.3+mc1.21.1, MaFgLib 0.4.3+mc1.21.1). Same features and fixes as 1.0.1 for 26.1.2.
+First build for Minecraft 1.20.1 on Forge (Forge 47.4.29 or newer, Java 17, Baritone API for Forge 1.10.5, Forgematica 0.1.13-mc1.20.1, MaFgLib 0.1.14-mc1.20.1). Same features and fixes as 1.0.1 for 26.1.2.
 
 
-Rebuilt from the ground up as a clean, standalone mod, then tested feature by feature in game. Everything the 1.0.0 file did is still here; this release is about it working properly. Needs NeoForge 21.1.268 or newer.
+Rebuilt from the ground up as a clean, standalone mod, then tested feature by feature in game. Everything the 1.0.0 file did is still here; this release is about it working properly. Needs Forge 47.4.29 or newer.
 
 Fixes found in testing:
 

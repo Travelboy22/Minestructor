@@ -1034,7 +1034,7 @@ final class MineJob {
 			return true;
 		for (Direction d : Direction.Plane.HORIZONTAL) {
 			BlockState n = level.getBlockState(p.relative(d));
-			if (n.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) && n.getBlock() instanceof net.minecraft.world.level.block.BaseTorchBlock
+			if (n.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) && n.getBlock() instanceof net.minecraft.world.level.block.TorchBlock
 					&& n.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING) == d)
 				return true; // a wall torch facing away from this block hangs on it
 		}
@@ -1104,7 +1104,7 @@ final class MineJob {
 
 	/** True if any column of the stretch has the surface within 20 blocks above its roof. */
 	private static boolean nearSurface(Level level, BlockPos a, BlockPos b) {
-		for (BlockPos p : BlockPos.betweenClosed(BlockPos.min(a, b), BlockPos.max(a, b))) {
+		for (BlockPos p : BlockPos.betweenClosed(net.travelboy.minestructor.compat.Inv.min(a, b), net.travelboy.minestructor.compat.Inv.max(a, b))) {
 			int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) - 1;
 			if (p.getY() + 1 >= top - 20) // 20 blocks of rock over the tunnel at the least
 				return true;
@@ -1120,7 +1120,7 @@ final class MineJob {
 	}
 
 	private static boolean hazard(Level level, BlockPos a, BlockPos b) {
-		BlockPos lo = BlockPos.min(a, b).offset(-1, -1, -1), hi = BlockPos.max(a, b).offset(1, 1, 1);
+		BlockPos lo = net.travelboy.minestructor.compat.Inv.min(a, b).offset(-1, -1, -1), hi = net.travelboy.minestructor.compat.Inv.max(a, b).offset(1, 1, 1);
 		for (BlockPos p : BlockPos.betweenClosed(lo, hi))
 			if (!level.getFluidState(p).isEmpty())
 				return true;
@@ -1161,7 +1161,7 @@ final class MineJob {
 
 	/** Blocks a mine clearing leaves where they are: torches (standing and on walls) and lanterns. */
 	private static boolean keepWhenClearing(BlockState s) {
-		return s.getBlock() instanceof net.minecraft.world.level.block.BaseTorchBlock || s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN);
+		return s.getBlock() instanceof net.minecraft.world.level.block.TorchBlock || s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_LANTERN);
 	}
 
 	/** An "all air" schematic like Baritone's clearArea, except that lights already there count as correct. */

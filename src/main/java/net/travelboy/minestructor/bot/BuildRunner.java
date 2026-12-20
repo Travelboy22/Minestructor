@@ -1014,7 +1014,7 @@ final class BuildRunner {
 
 	private static @Nullable Item dirtItem(LocalPlayer player) {
 		for (Item it : Scaffold.items())
-			if (player.getInventory().contains(st -> st.is(it)))
+			if (net.travelboy.minestructor.compat.Inv.has(player.getInventory(), st -> st.is(it)))
 				return it;
 		return null;
 	}

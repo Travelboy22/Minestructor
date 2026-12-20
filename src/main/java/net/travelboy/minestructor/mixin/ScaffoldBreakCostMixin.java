@@ -33,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 // Also Baritone's builder's own context (baritone.dt$a overrides the method without calling it; review finding)
 // 1.11.3 (1.21.1): the walk-to-block process (ej$a) also has its own copy of the method, like the builder's (dt$a)
-@Mixin(targets = { "baritone.ca", "baritone.dt$a", "baritone.ej$a" }, remap = false)
+@Mixin(targets = { "baritone.bz", "baritone.ds$a", "baritone.ek$a" }, remap = false) // baritone-api-forge 1.10.5 (1.20.1)
 public abstract class ScaffoldBreakCostMixin {
 	private static final double SCAFFOLD_MULTIPLIER = 0.05;
 	/** Baritone's "impossible" (its COST_INF), the value it uses itself when breaking is off. */

@@ -2,7 +2,8 @@
   "required": false,
   "minVersion": "0.8",
   "package": "net.travelboy.minestructor.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "refmap": "minestructor.refmap.json",
+  "compatibilityLevel": "JAVA_17",
   "client": [
     "BaritoneFeetMixin",
     "ScaffoldBreakCostMixin",

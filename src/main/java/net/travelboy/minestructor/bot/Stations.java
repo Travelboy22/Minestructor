@@ -119,7 +119,7 @@ public final class Stations {
 	public static boolean canSmeltIn(Level level, Type t, ItemStack stack) {
 		if (!t.isFurnace() || stack.isEmpty())
 			return false;
-		return level.getRecipeManager().getRecipeFor(recipeType(t), new net.minecraft.world.item.crafting.SingleRecipeInput(stack), level).isPresent();
+		return level.getRecipeManager().getRecipeFor(recipeType(t), new net.minecraft.world.SimpleContainer(stack), level).isPresent();
 	}
 
 	/** Anything that can go in a regular furnace, blast furnace or smoker. */

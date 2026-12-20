@@ -3,7 +3,7 @@ package net.travelboy.minestructor.bot;
 import net.minecraft.ChatFormatting;
 import com.mojang.blaze3d.platform.InputConstants;
 
-import net.minecraft.client.DeltaTracker;
+import net.travelboy.minestructor.compat.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
@@ -15,11 +15,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
-import net.neoforged.neoforge.client.event.RenderHandEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -61,7 +61,7 @@ import org.lwjgl.glfw.GLFW;
  * The mixins target {@code Camera#alignWithEntity(float)} (end), {@code MouseHandler#turnPlayer(double)}
  * (start) and the static {@code KeyMapping#set(InputConstants.Key, boolean)} (start). Keys are read
  * with {@code InputConstants.isKeyDown}. NeoForge events: {@code RenderHandEvent},
- * {@code RenderGuiLayerEvent.Pre} ({@code VanillaGuiLayers.CROSSHAIR}), {@code ScreenEvent.Render.Pre},
+ * {@code RenderGuiOverlayEvent.Pre} ({@code VanillaGuiOverlay.CROSSHAIR}), {@code ScreenEvent.Render.Pre},
  * {@code InputEvent.MouseScrollingEvent}, {@code InputEvent.MouseButton.Pre}, all cancellable.
  */
 public final class Freecam {
@@ -351,8 +351,8 @@ public final class Freecam {
 	}
 
 	/** No crosshair in freecam (it's where the player looks, not the camera). */
-	public static void onGuiLayer(RenderGuiLayerEvent.Pre event) {
-		if (enabled && VanillaGuiLayers.CROSSHAIR.equals(event.getName()))
+	public static void onGuiLayer(RenderGuiOverlayEvent.Pre event) {
+		if (enabled && VanillaGuiOverlay.CROSSHAIR.id().equals(event.getOverlay().id()))
 			event.setCanceled(true);
 	}
 
@@ -383,7 +383,7 @@ public final class Freecam {
 	public static void onScroll(InputEvent.MouseScrollingEvent event) {
 		if (!enabled)
 			return;
-		speed = Mth.clamp(speed + event.getScrollDeltaY(), MIN_SPEED, MAX_SPEED);
+		speed = Mth.clamp(speed + event.getScrollDelta(), MIN_SPEED, MAX_SPEED);
 		event.setCanceled(true);
 	}
 

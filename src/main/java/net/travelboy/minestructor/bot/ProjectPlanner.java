@@ -556,13 +556,17 @@ final class ProjectPlanner {
 				out.put(a.key(), a);
 				continue;
 			}
-			Action merged = switch (a) {
-				case Craft c when old instanceof Craft oc -> new Craft(oc.recipe(), oc.times() + c.times());
-				case Smelt s when old instanceof Smelt os -> new Smelt(os.input(), os.output(), os.count() + s.count());
-				case Gather g when old instanceof Gather og -> new Gather(og.source(), og.count() + g.count());
-				case Missing m when old instanceof Missing om -> new Missing(om.item(), om.count() + m.count(), om.why());
-				default -> old;
-			};
+			Action merged;
+			if (a instanceof Craft c && old instanceof Craft oc)
+				merged = new Craft(oc.recipe(), oc.times() + c.times());
+			else if (a instanceof Smelt s && old instanceof Smelt os)
+				merged = new Smelt(os.input(), os.output(), os.count() + s.count());
+			else if (a instanceof Gather g && old instanceof Gather og)
+				merged = new Gather(og.source(), og.count() + g.count());
+			else if (a instanceof Missing m && old instanceof Missing om)
+				merged = new Missing(om.item(), om.count() + m.count(), om.why());
+			else
+				merged = old;
 			out.put(a.key(), merged);
 		}
 		return new ArrayList<>(out.values());

@@ -1964,7 +1964,7 @@ public final class BlockPlacer {
 				return false;
 			Item back = want.getBlock().asItem();
 			// The furnace itself comes back when broken with a pickaxe (glass doesn't, hence the check)
-			if (furnaceOverHopper && player.getInventory().contains(st -> st.is(net.minecraft.tags.ItemTags.PICKAXES)))
+			if (furnaceOverHopper && net.travelboy.minestructor.compat.Inv.has(player.getInventory(), st -> st.is(net.minecraft.tags.ItemTags.PICKAXES)))
 				return true;
 			return back != net.minecraft.world.item.Items.AIR && haveItem(player, back);
 		});

@@ -35,7 +35,7 @@ import org.spongepowered.asm.mixin.Mixin;
  * skipped (a warning in the log) and the game still starts. Find the new name with
  * {@code javap} on the jar: the one {@code final class ... implements IPlayerContext}.
  */
-@Mixin(targets = "baritone.gd", remap = false) // baritone-api-neoforge 1.11.3 (1.21.1)
+@Mixin(targets = "baritone.ge", remap = false) // baritone-api-forge 1.10.5 (1.20.1)
 public abstract class BaritoneFeetMixin implements IPlayerContext {
 	@Override
 	public BetterBlockPos playerFeet() {

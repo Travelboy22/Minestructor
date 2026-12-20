@@ -381,7 +381,7 @@ final class ManualCraftJob {
 			if (s.container != inv || s.getContainerSlot() >= Inventory.INVENTORY_SIZE)
 				continue;
 			ItemStack st = s.getItem();
-			if (ItemStack.isSameItemSameComponents(st, carried) && st.getCount() < st.getMaxStackSize()) {
+			if (ItemStack.isSameItemSameTags(st, carried) && st.getCount() < st.getMaxStackSize()) {
 				clicker.pickup(i);
 				return;
 			}

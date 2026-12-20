@@ -189,9 +189,8 @@ final class PlaceJob {
 		if (item == Items.CHEST && player != null) {
 			backingItem = backingItem(player);
 			tidy = BaseLayout.chestSpot(failed, backingItem == null ? 0 : MenuClicker.count(player, backingItem));
-		} else if (Stations.typeOf(bi.getBlock().defaultBlockState()) instanceof Stations.Type t
-				&& (t == Stations.Type.FURNACE || t == Stations.Type.SMOKER || t == Stations.Type.BLAST_FURNACE)) {
-			tidy = BaseLayout.stationRowSpot(t, bi.getBlock().defaultBlockState(), failed);
+		} else if (isCooker(Stations.typeOf(bi.getBlock().defaultBlockState()))) {
+			tidy = BaseLayout.stationRowSpot(Stations.typeOf(bi.getBlock().defaultBlockState()), bi.getBlock().defaultBlockState(), failed);
 		}
 		if (tidy != null) {
 			spot = tidy.pos();
@@ -212,8 +211,7 @@ final class PlaceJob {
 		// anywhere in the base.
 		// Furnaces (smokers, blast furnaces) go up in the base, grouped with the chests and table
 		// there; a new row starts next to them and later ones line up in it (stationRowSpot above).
-		boolean cooker = Stations.typeOf(bi.getBlock().defaultBlockState()) instanceof Stations.Type ct
-				&& (ct == Stations.Type.FURNACE || ct == Stations.Type.SMOKER || ct == Stations.Type.BLAST_FURNACE);
+		boolean cooker = isCooker(Stations.typeOf(bi.getBlock().defaultBlockState()));
 		BlockPos inShelter = cooker && BaseData.hasBounds() ? null : BurrowJob.freeSlot(chest);
 		if (inShelter != null && !failed.contains(inShelter))
 			spot = inShelter;
@@ -268,5 +266,10 @@ final class PlaceJob {
 	private static void finish(String message) {
 		finalMessage = message;
 		stage = Stage.DONE;
+	}
+
+	/** A furnace, smoker or blast furnace (Java 17: no instanceof pattern on a value of the same type). */
+	private static boolean isCooker(@Nullable Stations.Type t) {
+		return t == Stations.Type.FURNACE || t == Stations.Type.SMOKER || t == Stations.Type.BLAST_FURNACE;
 	}
 }
