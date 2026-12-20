@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -2286,7 +2286,7 @@ public final class BlockPlacer {
 		BlockState s = level.getBlockState(chest);
 		return s.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
 				&& s.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE
-				&& net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(chest, s).equals(other);
+				&& chest.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(s)).equals(other);
 	}
 
 	/**
@@ -2346,14 +2346,14 @@ public final class BlockPlacer {
 			int slot = CreativeSupply.give(item);
 			if (slot < 0)
 				return false;
-			inv.setSelectedSlot(slot);
+			inv.selected = slot;
 			return true;
 		}
 		int slot = findItemSlot(player, item);
 		if (slot < 0)
 			return false;
 		if (Inventory.isHotbarSlot(slot)) {
-			inv.setSelectedSlot(slot);
+			inv.selected = slot;
 			return true;
 		}
 		// Into the hotbar rotation (Hotbar), not vanilla's "suitable" slot, which could push out
@@ -2361,7 +2361,7 @@ public final class BlockPlacer {
 		int hotbar = Hotbar.bring(player, slot, java.util.Set.of());
 		if (hotbar < 0)
 			return false;
-		inv.setSelectedSlot(hotbar);
+		inv.selected = hotbar;
 		return inv.getItem(hotbar).is(item);
 	}
 

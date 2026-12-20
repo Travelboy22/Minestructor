@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -132,7 +132,7 @@ public final class PlacementReader {
 		if (base.equals("petrified_oak"))
 			base = "oak";
 		for (String cand : new String[] { base + "_planks", base, base + "s", base + "_block" }) {
-			var b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.Identifier.fromNamespaceAndPath(id.getNamespace(), cand));
+			var b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(id.getNamespace(), cand));
 			if (b.isPresent() && b.get() != net.minecraft.world.level.block.Blocks.AIR)
 				return b.get().defaultBlockState();
 		}

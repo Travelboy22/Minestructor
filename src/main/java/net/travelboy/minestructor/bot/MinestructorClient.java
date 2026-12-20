@@ -1,10 +1,11 @@
 package net.travelboy.minestructor.bot;
 
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -49,12 +50,12 @@ import org.lwjgl.glfw.GLFW;
  *
  * <h2>Porting notes</h2>
  * 26.x: {@code KeyMapping.Category} objects must be registered ({@code registerCategory}) and
- * {@code Identifier} replaced {@code ResourceLocation}. {@code RegisterGuiLayersEvent#registerAboveAll}
+ * {@code ResourceLocation} replaced {@code ResourceLocation}. {@code RegisterGuiLayersEvent#registerAboveAll}
  * takes a layer id and a {@code (GuiGraphicsExtractor, DeltaTracker)} callback.
  */
 public final class MinestructorClient {
 	/** The key category shown in Controls. */
-	public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath(MinestructorMod.MODID, "main"));
+	public static final String CATEGORY = "key.category.minestructor.main"; // 1.21.1: categories are plain names
 
 	/** Opens the Minestructor menu. */
 	public static final KeyMapping KEY_MENU = new KeyMapping("key.minestructor.menu", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
@@ -74,6 +75,7 @@ public final class MinestructorClient {
 		modBus.addListener(MinestructorClient::registerKeys);
 		modBus.addListener(MinestructorClient::registerGuiLayers);
 		NeoForge.EVENT_BUS.addListener(MinestructorClient::onClientTick);
+		NeoForge.EVENT_BUS.addListener(net.travelboy.minestructor.compat.Gizmos::render); // world outlines (26.x has Gizmos built in)
 		NeoForge.EVENT_BUS.addListener(Scaffold::onRightClickBlock);
 		NeoForge.EVENT_BUS.addListener(ChestSelector::onInteraction);
 		NeoForge.EVENT_BUS.addListener(ContainerWatcher::onRightClickBlock);
@@ -92,7 +94,6 @@ public final class MinestructorClient {
 
 	/** Registers the key category and the B / N keys. */
 	private static void registerKeys(RegisterKeyMappingsEvent event) {
-		event.registerCategory(CATEGORY);
 		event.register(KEY_MENU);
 		event.register(KEY_STOP);
 		event.register(KEY_MOUSE);
@@ -101,11 +102,12 @@ public final class MinestructorClient {
 
 	/** Registers the HUD layers (drawn above everything else). */
 	private static void registerGuiLayers(RegisterGuiLayersEvent event) {
-		event.registerAboveAll(Identifier.fromNamespaceAndPath(MinestructorMod.MODID, "sidebar"), Sidebar::render);
-		event.registerAboveAll(Identifier.fromNamespaceAndPath(MinestructorMod.MODID, "chest_selection"), ChestSelector::renderHud);
-		event.registerAboveAll(Identifier.fromNamespaceAndPath(MinestructorMod.MODID, "base_marking"), BaseMarker::renderHud);
-		event.registerAboveAll(Identifier.fromNamespaceAndPath(MinestructorMod.MODID, "mouse_free"), MouseFree::renderHud);
-		event.registerAboveAll(Identifier.fromNamespaceAndPath(MinestructorMod.MODID, "freecam"), Freecam::renderHud);
+		// 1.21.1 layers draw with GuiGraphics: wrapped in the 26.x-named GuiGraphicsExtractor the HUD code uses
+		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "sidebar"), (g, d) -> Sidebar.render(new GuiGraphicsExtractor(g), d));
+		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "chest_selection"), (g, d) -> ChestSelector.renderHud(new GuiGraphicsExtractor(g), d));
+		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "base_marking"), (g, d) -> BaseMarker.renderHud(new GuiGraphicsExtractor(g), d));
+		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "mouse_free"), (g, d) -> MouseFree.renderHud(new GuiGraphicsExtractor(g), d));
+		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(MinestructorMod.MODID, "freecam"), (g, d) -> Freecam.renderHud(new GuiGraphicsExtractor(g), d));
 	}
 
 	/** Runs once per client tick; see the class comment for the order and why. */

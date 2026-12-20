@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -592,7 +592,8 @@ final class SmeltJob {
 			// smelts 1.5 items but its 4 planks smelt 6, so burning a log wastes three quarters of it. The project
 			// crafts the logs it needs for fuel into planks first (ProjectController.startSmelt), as the planner counts them.
 			List<Item> planks = new ArrayList<>();
-			for (Item i : level.fuelValues().fuelItems())
+			for (Item i : net.minecraft.core.registries.BuiltInRegistries.ITEM) // 1.21.1: no fuel list; NeoForge burn times
+				if (new ItemStack(i).getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING) > 0)
 				if (!out.contains(i) && new ItemStack(i).is(ItemTags.PLANKS))
 					planks.add(i);
 			out.addAll(planks);
@@ -603,7 +604,7 @@ final class SmeltJob {
 
 	/** Items one piece of fuel smelts (the same in every furnace type). */
 	static double itemsPerFuel(Level level, Item fuel) {
-		return level.fuelValues().burnDuration(new ItemStack(fuel)) / 200.0;
+		return new ItemStack(fuel).getBurnTime(net.minecraft.world.item.crafting.RecipeType.SMELTING) / 200.0;
 	}
 
 	/** After gathering: fit the plan to what actually made it into the inventory, then start loading. */

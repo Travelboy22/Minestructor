@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.core.RegistryAccess;
@@ -19,26 +19,22 @@ import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.CloseableResourceManager;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
-import net.minecraft.world.item.crafting.display.RecipeDisplay;
-import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
-import net.minecraft.world.item.crafting.display.RecipeDisplayId;
-import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.travelboy.minestructor.compat.RecipeDisplayId;
 import net.minecraft.world.level.Level;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -53,35 +49,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Everything the bot knows about how items are made, for PLANNING (project mode).
  *
- * <h2>Why a separate recipe store</h2>
- * Since 1.21.2 the client only receives the recipes the player has unlocked (the recipe book).
- * {@link CraftPlanner} uses exactly those because {@link CraftJob} crafts with recipe-book clicks,
- * which the server only accepts for unlocked recipes. Project mode, however, must plan ahead
- * ("the build needs stone bricks, so I need stone, so I need cobblestone") before the recipes are
- * unlocked. This class merges three sources, most authoritative first:
- * <ol>
- *   <li><b>Recipe book</b> (unlocked recipes, with their {@link RecipeDisplayId} so they can be
- *       crafted with recipe-book placement).</li>
- *   <li><b>Singleplayer server</b>: in singleplayer the integrated server's full
- *       {@code RecipeManager} is in the same process, so every recipe (including modded ones) is
- *       known exactly. Reading the recipe collection from the client thread is safe in practice:
- *       it is only replaced (never mutated) on {@code /reload}.</li>
- *   <li><b>The game's data packs</b> ({@link #dataPackRecipes}): every vanilla and mod recipe file,
- *       read from the jars the client already has, so the bot knows ALL recipes from the start, on
- *       servers too. Loaded once per connection on a background thread.</li>
- *   <li><b>Built-in table</b> ({@link #addFallbacks}): the vanilla recipes the bot's own survival
- *       progression needs (tools, armor, table, chest, furnace, torches, fence gates, bed, shield,
- *       bread...) plus generic patterns for planks, stairs, slabs and walls; a safety net for the
- *       first seconds and in case the data packs can't be read.</li>
- * </ol>
- * Recipes without a recipe-book id are crafted by {@link ManualCraftJob}, which places the
- * ingredients in the grid by hand (allowed by vanilla unless the server enables the
- * {@code doLimitedCrafting} game rule).
+ * <h2>Sources (1.21.1)</h2>
+ * On 1.21.1 the client is sent every recipe the server has, so the level's recipe manager is the whole truth
+ * (vanilla and modded). Recipes the player has unlocked carry a recipe-book id ({@link RecipeDisplayId}, holding the
+ * {@code RecipeHolder}) and are crafted with recipe-book clicks; the others are crafted by {@link ManualCraftJob},
+ * which places the ingredients in the grid by hand (allowed unless the server enables {@code doLimitedCrafting}).
+ * A built-in table ({@link #addFallbacks}) covers the bot's own survival basics in case anything can't be read.
  *
  * <h2>Shapes</h2>
  * A {@link Craft} stores the grid as {@code w x h} cells (row-major), each cell a list of
@@ -89,14 +66,9 @@ import java.util.concurrent.CompletableFuture;
  * just the ingredient list. Smelting is stored as input -> result ({@link #smeltResult}).
  *
  * <h2>Porting notes</h2>
- * Uses the 1.21.2+ display API: {@code RecipeHolder#value().display()},
- * {@code ShapedCraftingRecipeDisplay}, {@code ShapelessCraftingRecipeDisplay},
- * {@code FurnaceRecipeDisplay}, {@code SlotDisplay#resolveForStacks(SlotDisplayContext.fromLevel)}.
- * Reading the data packs uses {@code ServerPacksSource.createVanillaTrustedRepository()} (vanilla +
- * NeoForge mod packs, what the create-world screen uses), {@code MultiPackResourceManager},
- * {@code FileToIdConverter.registry(Registries.RECIPE)} (the {@code recipe/} folder; it was
- * {@code recipes/} before 1.21) and {@code Recipe.CODEC} with the connection's
- * {@code RegistryOps}.
+ * The 26.x branches read recipe-book displays and the game's data packs instead (since 1.21.2 the client only gets
+ * unlocked recipes). Here: {@code ShapedRecipe#getIngredients/getWidth/getHeight}, {@code ShapelessRecipe},
+ * {@code SmeltingRecipe}, {@code Recipe#getResultItem(RegistryAccess)}, {@code Ingredient#getItems}.
  */
 final class RecipeBank {
 	/**
@@ -175,8 +147,6 @@ final class RecipeBank {
 	/** Forget everything, including the data-pack recipes (world change: other registries, other mods' data). */
 	static void resetForWorld() {
 		cached = null;
-		dataPackRecipes = null;
-		dataPackFor = null;
 	}
 
 	/** Every known crafting recipe that makes {@code item} (empty list if none). */
@@ -213,100 +183,64 @@ final class RecipeBank {
 		Level level = mc.level;
 		if (player == null || level == null)
 			return b;
-		ContextMap ctx = SlotDisplayContext.fromLevel(level);
-		// 1) Recipe book (unlocked, with ids).
-		for (RecipeCollection c : player.getRecipeBook().getCollections())
-			for (RecipeDisplayEntry e : c.getRecipes())
-				b.addDisplay(e.display(), e.id(), ctx);
-		// 2) Singleplayer: the server's full recipe list.
-		IntegratedServer sp = mc.getSingleplayerServer();
-		if (sp != null) {
-			try {
-				for (RecipeHolder<?> h : sp.getRecipeManager().getRecipes())
-					for (RecipeDisplay d : h.value().display())
-						b.addDisplay(d, null, ctx);
-			} catch (Throwable t) {
-				MinestructorMod.LOGGER.warn("Minestructor: couldn't read the singleplayer recipes; using the built-in table", t);
-			}
+		// 1.21.1: the client is sent every recipe of the server (not only the unlocked ones, as since 1.21.2), so
+		// the level's recipe manager is the whole truth, modded recipes included. Unlocked ones get a recipe-book id.
+		RegistryAccess ra = level.registryAccess();
+		try {
+			for (RecipeHolder<?> h : level.getRecipeManager().getRecipes())
+				b.addRecipe(h, player.getRecipeBook().contains(h) ? new RecipeDisplayId(h) : null, ra);
+		} catch (Throwable t) {
+			MinestructorMod.LOGGER.warn("Minestructor: couldn't read the recipes; using the built-in table", t);
 		}
-		// 3) Every recipe in the game's data packs (vanilla + installed mods), also on servers.
-		for (RecipeDisplay d : dataPackRecipes(level))
-			b.addDisplay(d, null, ctx);
-		// 4) Built-in table for anything still unknown (only matters until the data packs are read).
 		b.addFallbacks();
 		return b;
 	}
 
-	// ------------------------------------------------------------------ data-pack recipes
-
-	/** The data-pack recipes being loaded / loaded for {@link #dataPackFor}. */
-	private static @Nullable CompletableFuture<List<RecipeDisplay>> dataPackRecipes;
-	private static @Nullable RegistryAccess dataPackFor;
-
 	/**
-	 * Every recipe display from the game's own data packs: the vanilla data pack inside the game jar
-	 * plus every installed mod's data, read straight from the jars the client has (the same files a
-	 * singleplayer world loads). This is what makes the bot know ALL recipes from the start, on
-	 * servers too, where the client is otherwise only told about unlocked recipes.
-	 * <p>
-	 * Reading ~1,500 recipe files takes a moment, so it runs once per connection on a background
-	 * thread; until it's done this returns an empty list (the built-in table covers the basics) and
-	 * the bank is rebuilt as soon as it finishes. Recipes are decoded with the connection's registries
-	 * (so item tags are the server's) and filtered by its enabled features (no experimental items).
-	 * A server that changed a vanilla recipe with its own data pack is the one case this can be wrong;
-	 * the recipe-book version (always the server's) is preferred whenever it is unlocked.
+	 * Adds one recipe: shaped and shapeless crafting become {@link Craft}s, furnace smelting becomes input -> result
+	 * (blasting, smoking and campfire recipes are skipped: every one of them also exists for the plain furnace).
+	 * Anything odd is ignored, so one strange modded recipe never breaks the rest.
 	 */
-	private static List<RecipeDisplay> dataPackRecipes(Level level) {
-		RegistryAccess access = level.registryAccess();
-		if (dataPackRecipes == null || dataPackFor != access) {
-			dataPackFor = access;
-			FeatureFlagSet flags = level.enabledFeatures();
-			CompletableFuture<List<RecipeDisplay>> f = new CompletableFuture<>();
-			dataPackRecipes = f;
-			Thread t = new Thread(() -> {
-				List<RecipeDisplay> out;
-				try {
-					out = loadDataPackRecipes(access, flags);
-					MinestructorMod.LOGGER.info("Minestructor: read {} recipe displays from the game's data packs", out.size());
-				} catch (Throwable e) {
-					MinestructorMod.LOGGER.warn("Minestructor: couldn't read the game's recipes; using the recipe book and the built-in table", e);
-					out = List.of();
+	private void addRecipe(RecipeHolder<?> h, @Nullable RecipeDisplayId id, RegistryAccess ra) {
+		try {
+			if (h.value() instanceof ShapedRecipe s) {
+				ItemStack r = s.getResultItem(ra);
+				if (r.isEmpty())
+					return;
+				List<List<Item>> cells = new ArrayList<>();
+				for (Ingredient ing : s.getIngredients())
+					cells.add(items(ing));
+				addCraft(new Craft(r.getItem(), r.getCount(), s.getWidth(), s.getHeight(), cells, id));
+			} else if (h.value() instanceof ShapelessRecipe s) {
+				ItemStack r = s.getResultItem(ra);
+				if (r.isEmpty())
+					return;
+				List<List<Item>> cells = new ArrayList<>();
+				for (Ingredient ing : s.getIngredients()) {
+					List<Item> opts = items(ing);
+					if (opts.isEmpty())
+						return; // can't make sense of this ingredient
+					cells.add(opts);
 				}
-				f.complete(out);
-				Minecraft.getInstance().execute(RecipeBank::reset); // rebuild with them on the next use
-			}, "Minestructor recipe reader");
-			t.setDaemon(true);
-			t.setContextClassLoader(RecipeBank.class.getClassLoader());
-			t.start();
+				addCraft(new Craft(r.getItem(), r.getCount(), 0, 0, cells, id));
+			} else if (h.value() instanceof SmeltingRecipe s) {
+				ItemStack r = s.getResultItem(ra);
+				if (r.isEmpty() || s.getIngredients().isEmpty())
+					return;
+				for (Item in : items(s.getIngredients().get(0)))
+					addSmelt(in, r.getItem());
+			}
+		} catch (Throwable ignored) {
+			// one odd modded recipe never breaks the rest
 		}
-		return dataPackRecipes.getNow(List.of());
 	}
 
-	/** Reads and decodes every recipe file of the vanilla and mod data packs (background thread). */
-	private static List<RecipeDisplay> loadDataPackRecipes(RegistryAccess access, FeatureFlagSet flags) {
-		PackRepository repo = ServerPacksSource.createVanillaTrustedRepository();
-		repo.reload();
-		List<String> ids = new ArrayList<>();
-		for (Pack p : repo.getAvailablePacks())
-			if (p.getPackSource() != PackSource.FEATURE && !p.isHidden()) // no experiment packs
-				ids.add(p.getId());
-		repo.setSelected(ids);
-		List<RecipeDisplay> out = new ArrayList<>();
-		DynamicOps<JsonElement> ops = access.createSerializationContext(JsonOps.INSTANCE);
-		try (CloseableResourceManager rm = new MultiPackResourceManager(PackType.SERVER_DATA, repo.openAllSelected())) {
-			for (Map.Entry<Identifier, Resource> e : FileToIdConverter.registry(Registries.RECIPE).listMatchingResources(rm).entrySet()) {
-				try (Reader r = e.getValue().openAsReader()) {
-					JsonElement json = JsonParser.parseReader(r);
-					Recipe.CODEC.parse(ops, json).result().ifPresent(rec -> {
-						for (RecipeDisplay d : rec.display())
-							if (d.isEnabled(flags))
-								out.add(d);
-					});
-				} catch (Exception ignored) {
-					// a recipe for an item this connection doesn't have, or an odd modded format: skip it
-				}
-			}
-		}
+	/** The distinct items an ingredient accepts (tags resolved through the client's tags). */
+	static List<Item> items(Ingredient ing) {
+		List<Item> out = new ArrayList<>();
+		for (ItemStack s : ing.getItems())
+			if (!s.isEmpty() && !out.contains(s.getItem()))
+				out.add(s.getItem());
 		return out;
 	}
 
@@ -315,58 +249,6 @@ final class RecipeBank {
 		List<Craft> out = new ArrayList<>();
 		for (List<Craft> l : crafts.values())
 			out.addAll(l);
-		return out;
-	}
-
-	/**
-	 * Adds one recipe display: shaped and shapeless crafting become {@link Craft}s, furnace smelting
-	 * becomes input -> result (blast furnace / smoker / campfire variants are skipped, every one of them
-	 * also exists for the plain furnace). Anything odd is ignored, so one strange modded recipe never
-	 * breaks the rest.
-	 */
-	private void addDisplay(RecipeDisplay d, @Nullable RecipeDisplayId id, ContextMap ctx) {
-		try {
-			if (d instanceof ShapedCraftingRecipeDisplay s) {
-				ItemStack r = s.result().resolveForFirstStack(ctx);
-				if (r.isEmpty())
-					return;
-				List<List<Item>> cells = new ArrayList<>();
-				for (SlotDisplay sd : s.ingredients())
-					cells.add(items(sd, ctx));
-				addCraft(new Craft(r.getItem(), r.getCount(), s.width(), s.height(), cells, id));
-			} else if (d instanceof ShapelessCraftingRecipeDisplay s) {
-				ItemStack r = s.result().resolveForFirstStack(ctx);
-				if (r.isEmpty())
-					return;
-				List<List<Item>> cells = new ArrayList<>();
-				for (SlotDisplay sd : s.ingredients()) {
-					List<Item> opts = items(sd, ctx);
-					if (opts.isEmpty())
-						return; // can't make sense of this ingredient
-					cells.add(opts);
-				}
-				addCraft(new Craft(r.getItem(), r.getCount(), 0, 0, cells, id));
-			} else if (d instanceof FurnaceRecipeDisplay f) {
-				ItemStack station = f.craftingStation().resolveForFirstStack(ctx);
-				if (!station.isEmpty() && !station.is(Items.FURNACE))
-					return; // blast furnace / smoker / campfire duplicates; every smelt also exists for the furnace
-				ItemStack r = f.result().resolveForFirstStack(ctx);
-				if (r.isEmpty())
-					return;
-				for (Item in : items(f.ingredient(), ctx))
-					addSmelt(in, r.getItem());
-			}
-		} catch (Throwable ignored) {
-			// one odd modded recipe never breaks the rest
-		}
-	}
-
-	/** The distinct items an ingredient slot accepts (tags resolved through the level's registries). */
-	private static List<Item> items(SlotDisplay sd, ContextMap ctx) {
-		List<Item> out = new ArrayList<>();
-		for (ItemStack s : sd.resolveForStacks(ctx))
-			if (!s.isEmpty() && !out.contains(s.getItem()))
-				out.add(s.getItem());
 		return out;
 	}
 
@@ -412,7 +294,7 @@ final class RecipeBank {
 
 	/** The item with this id ("oak_log" or "minecraft:oak_log"), or null if it doesn't exist in this version. */
 	private static @Nullable Item item(String id) {
-		Identifier rl = Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
+		ResourceLocation rl = ResourceLocation.tryParse(id.contains(":") ? id : "minecraft:" + id);
 		if (rl == null)
 			return null;
 		return BuiltInRegistries.ITEM.getOptional(rl).orElse(null);

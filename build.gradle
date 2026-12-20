@@ -7,7 +7,7 @@ version = "${mod_version}+${minecraft_version}"
 group = 'net.travelboy.minestructor'
 base.archivesName = mod_id
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     // Modrinth's Maven: Forgematica, MaFgLib and Foxified Class Tweaker
@@ -26,8 +26,6 @@ dependencies {
     runtimeOnly "maven.modrinth:forgematica:${forgematica_version}"
     compileOnly "maven.modrinth:mafglib:${mafglib_version}"
     runtimeOnly "maven.modrinth:mafglib:${mafglib_version}"
-    // Foxified Class Tweaker: MaFgLib needs it at runtime
-    runtimeOnly "maven.modrinth:foxifiedclasstweaker:${fct_version}"
 }
 
 neoForge {
@@ -51,4 +49,4 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching('META-INF/neoforge.mods.toml') { expand props }
 }
 
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += ['-Xmaxerrs', '5000'] }

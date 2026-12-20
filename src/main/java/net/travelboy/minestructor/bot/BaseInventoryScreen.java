@@ -1,16 +1,16 @@
 package net.travelboy.minestructor.bot;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +22,7 @@ import java.util.Map;
  * scrollable, most plentiful first, with stack counts. Data comes from
  * {@link BaseData#totals()}; nothing is fetched from the world, so it works from anywhere.
  */
-public final class BaseInventoryScreen extends Screen {
+public final class BaseInventoryScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int ROW_H = 20;
 
 	/** One item line. */

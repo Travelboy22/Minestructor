@@ -9,7 +9,7 @@ import net.neoforged.fml.loading.FMLPaths;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -56,8 +56,8 @@ import java.util.Objects;
  *       {@code getWorldData().getLevelName()} is the display-name fallback.</li>
  *   <li>{@code ServerData#ip} is a public field in 26.1; older/newer versions may expose it as a
  *       method.</li>
- *   <li>{@code level.dimension().identifier()} was {@code location()} before the 26.x rename of
- *       {@code ResourceLocation} to {@code Identifier}.</li>
+ *   <li>{@code level.dimension().location()} was {@code location()} before the 26.x rename of
+ *       {@code ResourceLocation} to {@code ResourceLocation}.</li>
  *   <li>{@code FMLPaths.CONFIGDIR} is NeoForge's config directory ({@code run/config} in dev).</li>
  * </ul>
  */
@@ -106,7 +106,7 @@ public final class WorldStore {
 	 */
 	public static String dimension() {
 		Minecraft mc = Minecraft.getInstance();
-		return mc.level != null ? mc.level.dimension().identifier().toString() : "?";
+		return mc.level != null ? mc.level.dimension().location().toString() : "?";
 	}
 
 	/**

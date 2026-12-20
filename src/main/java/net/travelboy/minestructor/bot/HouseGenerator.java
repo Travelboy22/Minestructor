@@ -13,7 +13,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -109,7 +109,7 @@ final class HouseGenerator {
 			return cached;
 		int br = s.indexOf('[');
 		String id = br < 0 ? s : s.substring(0, br);
-		Identifier key = Identifier.tryParse(id);
+		ResourceLocation key = ResourceLocation.tryParse(id);
 		Block block = key == null ? null : BuiltInRegistries.BLOCK.getOptional(key).orElse(null);
 		BlockState st = block == null ? Blocks.AIR.defaultBlockState() : block.defaultBlockState();
 		if (block != null && br >= 0)
@@ -170,16 +170,16 @@ final class HouseGenerator {
 		schem.getMetadata().setTotalBlocks(turned.size());
 		schem.getMetadata().setDescription("Minestructor: " + res.description + " (seed " + res.seed + ")");
 
-		Path dir = DataManager.getSchematicsBaseDirectory().resolve("minestructor");
+		Path dir = DataManager.getSchematicsBaseDirectory().toPath().resolve("minestructor"); // older Litematica: File
 		try {
 			Files.createDirectories(dir);
 		} catch (Exception ex) {
 			return "Couldn't make the folder " + dir + ": " + ex.getMessage();
 		}
-		if (!schem.writeToFile(dir, name, true))
+		if (!schem.writeToFile(dir.toFile(), name, true))
 			return "Couldn't save " + name + ".litematic.";
 		Path file = dir.resolve(name + LitematicaSchematic.FILE_EXTENSION);
-		LitematicaSchematic loaded = SchematicHolder.getInstance().getOrLoad(file);
+		LitematicaSchematic loaded = SchematicHolder.getInstance().getOrLoad(file.toFile());
 		if (loaded == null)
 			loaded = schem;
 

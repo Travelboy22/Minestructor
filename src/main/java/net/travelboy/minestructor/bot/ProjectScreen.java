@@ -3,7 +3,7 @@ package net.travelboy.minestructor.bot;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -41,7 +41,7 @@ import java.util.List;
  * {@code g.text(...)}, {@code Button.builder}. Rebuild widgets after every change
  * ({@link #rebuildWidgets()}) so labels and enabled states follow.
  */
-public final class ProjectScreen extends Screen {
+public final class ProjectScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int GRAY = 0xFF909090;
 	private static final int DIM = 0xFF707070;

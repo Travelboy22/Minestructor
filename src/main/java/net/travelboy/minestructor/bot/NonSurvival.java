@@ -1,13 +1,13 @@
 package net.travelboy.minestructor.bot;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -91,7 +91,7 @@ final class NonSurvival {
 			to = path.substring("infested_".length());
 		if (to == null)
 			return null;
-		return BuiltInRegistries.BLOCK.getOptional(Identifier.withDefaultNamespace(to)).orElse(null);
+		return BuiltInRegistries.BLOCK.getOptional(ResourceLocation.withDefaultNamespace(to)).orElse(null);
 	}
 
 	private static <T extends Comparable<T>> BlockState copy(BlockState from, BlockState to, Property<T> p) {

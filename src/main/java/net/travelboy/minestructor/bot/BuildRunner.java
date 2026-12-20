@@ -15,7 +15,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;

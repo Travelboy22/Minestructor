@@ -16,7 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -403,7 +403,7 @@ final class ChopHelper {
 	private static void selectBest(LocalPlayer player, BlockState s) {
 		ToolManager.prepareFor(List.of(s));
 		Inventory inv = player.getInventory();
-		int best = inv.getSelectedSlot();
+		int best = inv.selected;
 		float speed = inv.getItem(best).getDestroySpeed(s);
 		for (int i = 0; i < 9; i++) {
 			float v = inv.getItem(i).getDestroySpeed(s);
@@ -412,6 +412,6 @@ final class ChopHelper {
 				best = i;
 			}
 		}
-		inv.setSelectedSlot(best);
+		inv.selected = best;
 	}
 }

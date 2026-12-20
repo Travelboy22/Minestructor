@@ -3,17 +3,17 @@ package net.travelboy.minestructor.bot;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ import java.util.Map;
  * The placement is re-analysed when the screen opens and on "Refresh" (not every frame), so
  * opening it on a huge schematic costs one scan.
  */
-public final class MaterialsScreen extends Screen {
+public final class MaterialsScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int ROW_H = 20;
 	/** Width of each number column. */
 	private static final int NUM_COL = 64;

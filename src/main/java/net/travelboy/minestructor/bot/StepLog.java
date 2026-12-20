@@ -5,7 +5,7 @@ import net.minecraft.core.BlockPos;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.BufferedWriter;
 import java.nio.charset.StandardCharsets;

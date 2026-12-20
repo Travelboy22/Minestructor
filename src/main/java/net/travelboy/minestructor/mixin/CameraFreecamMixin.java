@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3;
 
 import net.travelboy.minestructor.bot.Freecam;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -41,8 +41,9 @@ public abstract class CameraFreecamMixin {
 	@Shadow
 	protected abstract void setRotation(float yRot, float xRot, float roll);
 
-	@Inject(method = "alignWithEntity", at = @At("TAIL"))
-	private void minestructor$freecam(float partialTicks, CallbackInfo ci) {
+	// 1.21.1: Camera.setup(level, entity, detached, mirrored, partialTicks) places the camera
+	@Inject(method = "setup", at = @At("TAIL"))
+	private void minestructor$freecam(net.minecraft.world.level.BlockGetter level, Entity e, boolean detachedIn, boolean mirrored, float partialTicks, CallbackInfo ci) {
 		if (!Freecam.moving() || entity == null)
 			return;
 		Freecam.update(entity.getEyePosition(partialTicks), entity.getViewYRot(partialTicks), entity.getViewXRot(partialTicks), entity);

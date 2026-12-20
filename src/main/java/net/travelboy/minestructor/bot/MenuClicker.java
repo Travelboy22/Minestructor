@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,14 +44,14 @@ import java.util.Map;
  * </ul>
  *
  * <h2>Porting notes</h2>
- * In 26.1 the click types enum is {@code ContainerInput} (formerly {@code ClickType}) and the call
+ * In 26.1 the click types enum is {@code ClickType} (formerly {@code ClickType}) and the call
  * is {@code MultiPlayerGameMode#handleContainerInput} (formerly {@code handleInventoryMouseClick}).
  * Player inventory indices: 0-8 hotbar, 9-35 main, then armour/offhand (excluded everywhere here
  * by checking {@code < Inventory.INVENTORY_SIZE}).
  */
 final class MenuClicker {
 	/** {@code quick}: a quick follow-up click (dealing out single items), done a tick after the last. */
-	private record Click(int slot, int button, ContainerInput input, boolean quick) {
+	private record Click(int slot, int button, ClickType input, boolean quick) {
 	}
 
 	/** Pending clicks, performed front to back. */
@@ -84,22 +84,22 @@ final class MenuClicker {
 
 	/** Left-click a slot (pick up / put down / swap the whole stack). */
 	void pickup(int slot) {
-		add(new Click(slot, 0, ContainerInput.PICKUP, false));
+		add(new Click(slot, 0, ClickType.PICKUP, false));
 	}
 
 	/** Right-click with nothing held: picks up half the stack (rounded up). */
 	void pickupHalf(int slot) {
-		add(new Click(slot, 1, ContainerInput.PICKUP, false));
+		add(new Click(slot, 1, ClickType.PICKUP, false));
 	}
 
 	/** Right-click while holding a stack: puts one item down. Several in a row go quickly. */
 	void placeOne(int slot) {
-		add(new Click(slot, 1, ContainerInput.PICKUP, true));
+		add(new Click(slot, 1, ClickType.PICKUP, true));
 	}
 
 	/** Shift-click a slot (move its stack to the other side of the window, or craft-all on a result slot). */
 	void quickMove(int slot) {
-		add(new Click(slot, 0, ContainerInput.QUICK_MOVE, false));
+		add(new Click(slot, 0, ClickType.QUICK_MOVE, false));
 	}
 
 	/**
@@ -130,7 +130,7 @@ final class MenuClicker {
 		Click c = queue.poll();
 		AbstractContainerMenu menu = player.containerMenu;
 		if (c.slot() >= 0 && c.slot() < menu.slots.size())
-			mc.gameMode.handleContainerInput(menu.containerId, c.slot(), c.button(), c.input(), player);
+			mc.gameMode.handleInventoryMouseClick(menu.containerId, c.slot(), c.button(), c.input(), player);
 		if (queue.isEmpty())
 			settle = 3; // give the server a moment before anyone reads the result
 	}
@@ -275,7 +275,7 @@ final class MenuClicker {
 		if (mc.gameMode == null || player.containerMenu != player.inventoryMenu)
 			return;
 		int menuSlot = invIndex < 9 ? 36 + invIndex : invIndex;
-		mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot, 1, ContainerInput.THROW, player);
+		mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, menuSlot, 1, ClickType.THROW, player);
 	}
 
 	/** Number of empty hotbar + main inventory slots. */
@@ -311,7 +311,7 @@ final class MenuClicker {
 		if (slot < 0 || mc.gameMode == null)
 			return false;
 		if (Inventory.isHotbarSlot(slot)) {
-			inv.setSelectedSlot(slot);
+			inv.selected = slot;
 			return true;
 		}
 		return Hotbar.bringAndSelect(player, slot); // Hotbar rotation

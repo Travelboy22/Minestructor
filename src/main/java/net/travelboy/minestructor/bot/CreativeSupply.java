@@ -70,7 +70,7 @@ public final class CreativeSupply {
 			}
 		}
 		if (slot < 0)
-			slot = item == Items.DIRT ? DIRT_SLOT : (inv.getSelectedSlot() == DIRT_SLOT ? 0 : inv.getSelectedSlot());
+			slot = item == Items.DIRT ? DIRT_SLOT : (inv.selected == DIRT_SLOT ? 0 : inv.selected);
 		put(slot, item);
 		return slot;
 	}

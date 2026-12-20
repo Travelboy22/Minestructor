@@ -9,7 +9,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -98,7 +98,7 @@ final class StripJob {
 		String id = BuiltInRegistries.ITEM.getKey(strippedItem).getPath();
 		if (!id.startsWith("stripped_"))
 			return null;
-		Identifier rl = Identifier.tryParse("minecraft:" + id.substring("stripped_".length()));
+		ResourceLocation rl = ResourceLocation.tryParse("minecraft:" + id.substring("stripped_".length()));
 		Item out = rl == null ? null : BuiltInRegistries.ITEM.getOptional(rl).orElse(null);
 		return out instanceof BlockItem ? out : null;
 	}

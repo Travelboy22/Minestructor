@@ -2,7 +2,7 @@
   "required": false,
   "minVersion": "0.8",
   "package": "net.travelboy.minestructor.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "client": [
     "BaritoneFeetMixin",
     "ScaffoldBreakCostMixin",

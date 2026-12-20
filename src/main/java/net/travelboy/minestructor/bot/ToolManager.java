@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -146,19 +146,19 @@ public final class ToolManager {
 		int best = bestToolSlot(p, inv, state);
 		if (best < 0 || Inventory.isHotbarSlot(best))
 			return; // already on the hotbar (autoTool picks it) or nothing better than a hand
-		ItemStack held = inv.getItem(inv.getSelectedSlot());
+		ItemStack held = inv.getItem(inv.selected);
 		if (!held.isEmpty() && held.getDestroySpeed(state) >= inv.getItem(best).getDestroySpeed(state) && (held.isCorrectToolForDrops(state) || !state.requiresCorrectToolForDrops()))
 			return; // what's in hand is as good
 		int h = Hotbar.bring(p, best, java.util.Set.of());
 		if (h >= 0)
-			inv.setSelectedSlot(h);
+			inv.selected = h;
 	}
 
 	/**
 	 * The block being broken right now: the game mode's own {@code destroyBlockPos} (by reflection; the camera's
 	 * crosshair isn't it while Baritone turns only the bot, not the camera), else the crosshair block.
 	 */
-	private static net.minecraft.core.@org.jspecify.annotations.Nullable BlockPos destroyPos(Minecraft mc) {
+	private static net.minecraft.core.@org.jetbrains.annotations.Nullable BlockPos destroyPos(Minecraft mc) {
 		try {
 			if (destroyField == null) {
 				destroyField = net.minecraft.client.multiplayer.MultiPlayerGameMode.class.getDeclaredField("destroyBlockPos");
@@ -173,10 +173,10 @@ public final class ToolManager {
 		return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK ? hit.getBlockPos() : null;
 	}
 
-	private static java.lang.reflect.@org.jspecify.annotations.Nullable Field destroyField;
+	private static java.lang.reflect.@org.jetbrains.annotations.Nullable Field destroyField;
 
 	/** The block {@link #swapInWhileBreaking} last acted on (once per block). */
-	private static net.minecraft.core.@org.jspecify.annotations.Nullable BlockPos lastSwapFor;
+	private static net.minecraft.core.@org.jetbrains.annotations.Nullable BlockPos lastSwapFor;
 
 	/** Inventory index of the best usable tool for {@code state} (the same choice as {@link #prepareFor}), or -1. */
 	private static int bestToolSlot(LocalPlayer p, Inventory inv, BlockState state) {

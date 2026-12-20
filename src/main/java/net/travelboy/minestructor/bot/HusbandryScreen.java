@@ -1,7 +1,7 @@
 package net.travelboy.minestructor.bot;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,7 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The husbandry setup (replaces the Survival tab's "Hunt"): the pens (find, mark, forget), the rules for each kind
@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * shear, eggs), the global switches (wild animals, cooking, how often), and Start. Everything is saved per world
  * ({@link BotConfig#herds}).
  */
-public final class HusbandryScreen extends Screen {
+public final class HusbandryScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int[] KEEP = { 2, 3, 4, 6, 8, 10, 12, 16 };
 	private static final int[] UPTO = { 4, 6, 8, 10, 12, 16, 20, 24, 32, 48 };
 	private static final int[] EVERY = { 5, 10, 15, 20, 30, 60, 0 };

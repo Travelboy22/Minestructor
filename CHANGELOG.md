@@ -1,6 +1,9 @@
-# Minestructor 1.0.1 (Minecraft 26.1.2, NeoForge)
+# Minestructor 1.0.1 (Minecraft 1.21.1, NeoForge)
 
-Rebuilt from the ground up as a clean, standalone mod, then tested feature by feature in game. Everything the 1.0.0 file did is still here; this release is about it working properly. Needs NeoForge 26.1.2.130 or newer.
+First build for Minecraft 1.21.1 (NeoForge 21.1.268 or newer, Baritone API 1.11.3, Forgematica 0.4.3+mc1.21.1, MaFgLib 0.4.3+mc1.21.1). Same features and fixes as 1.0.1 for 26.1.2.
+
+
+Rebuilt from the ground up as a clean, standalone mod, then tested feature by feature in game. Everything the 1.0.0 file did is still here; this release is about it working properly. Needs NeoForge 21.1.268 or newer.
 
 Fixes found in testing:
 
@@ -11,7 +14,6 @@ Fixes found in testing:
 - "Stop when hurt by other things" no longer stops a task because a mob hit you; mobs are left to the self-defence, as the option says.
 - Hunt hostile mobs and Fight for me no longer post a chat line for every mob.
 - Every menu fits a small window (down to a 427 by 240 GUI); the Mining screen's messages are no longer hidden behind a button; "Add farm" is now "Mark a farm"; old hints pointing to the Survival tab now point to the Project tab.
-- Use MaFgLib 0.5.6: with 0.5.7 the game crashes when a second world is opened in the same session.
 
 Project mode is still early access: have all the materials a build needs in your chests before you start.
 

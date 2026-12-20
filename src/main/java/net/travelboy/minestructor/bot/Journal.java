@@ -70,7 +70,7 @@ public final class Journal {
 		LocalPlayer p = mc.player;
 		if (p == null || mc.level == null)
 			return;
-		long day = Math.floorMod(mc.level.getOverworldClockTime(), 24000L);
+		long day = Math.floorMod(mc.level.getDayTime(), 24000L);
 		log("heartbeat", "project={} | build={} | placed {} | at {} {} {} | health {} food {} | free slots {} | day time {}",
 				project ? ProjectController.activity() : "off", BuildController.state() + (build ? " (" + BuildController.activity() + ")" : ""),
 				StepLog.placedTotal(), p.getBlockX(), p.getBlockY(), p.getBlockZ(), (int) p.getHealth(), p.getFoodData().getFoodLevel(), MenuClicker.freeSlots(p), day);

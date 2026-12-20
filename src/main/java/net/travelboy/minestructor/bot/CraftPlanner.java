@@ -1,18 +1,16 @@
 package net.travelboy.minestructor.bot;
 
+import net.travelboy.minestructor.compat.RecipeDisplayId;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
-import net.minecraft.world.item.crafting.display.RecipeDisplayId;
-import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -23,7 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Works out how to craft something from what's in the inventory and the base chests, including the
@@ -181,29 +179,28 @@ final class CraftPlanner {
 		List<Recipe> out = new ArrayList<>();
 		if (player == null || mc.level == null)
 			return out;
-		ContextMap ctx = SlotDisplayContext.fromLevel(mc.level);
-		for (RecipeCollection c : player.getRecipeBook().getCollections()) {
-			for (RecipeDisplayEntry e : c.getRecipes()) {
-				boolean small;
-				if (e.display() instanceof ShapedCraftingRecipeDisplay s)
-					small = s.width() <= 2 && s.height() <= 2;
-				else if (e.display() instanceof ShapelessCraftingRecipeDisplay s)
-					small = s.ingredients().size() <= 4;
-				else
-					continue;
-				if (e.craftingRequirements().isEmpty() || e.craftingRequirements().get().isEmpty())
-					continue;
-				List<ItemStack> results;
-				try {
-					results = e.resultItems(ctx);
-				} catch (Exception ex) {
-					continue;
-				}
-				if (results.isEmpty() || results.get(0).isEmpty())
-					continue;
-				ItemStack r = results.get(0);
-				out.add(new Recipe(e.id(), r.getItem(), r.getCount(), e.craftingRequirements().get(), small, null));
-			}
+		// 1.21.1: the client has every recipe; the unlocked ones (in the recipe book) are crafted with book clicks
+		net.minecraft.core.RegistryAccess ra = mc.level.registryAccess();
+		for (RecipeHolder<?> h : mc.level.getRecipeManager().getRecipes()) {
+			if (!player.getRecipeBook().contains(h))
+				continue;
+			boolean small;
+			if (h.value() instanceof ShapedRecipe s)
+				small = s.getWidth() <= 2 && s.getHeight() <= 2;
+			else if (h.value() instanceof ShapelessRecipe s)
+				small = s.getIngredients().size() <= 4;
+			else
+				continue;
+			List<Ingredient> ings = new ArrayList<>();
+			for (Ingredient ing : h.value().getIngredients())
+				if (!ing.isEmpty())
+					ings.add(ing);
+			if (ings.isEmpty())
+				continue;
+			ItemStack r = h.value().getResultItem(ra);
+			if (r.isEmpty())
+				continue;
+			out.add(new Recipe(new RecipeDisplayId(h), r.getItem(), r.getCount(), ings, small, null));
 		}
 		// Every other recipe of the game (not unlocked yet): crafted by placing the items by hand.
 		for (RecipeBank.Craft c : RecipeBank.get().allCrafts()) {
@@ -212,7 +209,7 @@ final class CraftPlanner {
 			List<Ingredient> ings = new ArrayList<>();
 			for (List<Item> cell : c.cells())
 				if (!cell.isEmpty())
-					ings.add(Ingredient.of(cell.stream()));
+					ings.add(Ingredient.of(cell.toArray(new Item[0])));
 			if (!ings.isEmpty())
 				out.add(new Recipe(null, c.result(), c.count(), ings, c.small(), c));
 		}
@@ -389,7 +386,9 @@ final class CraftPlanner {
 	/** Every item an ingredient accepts (e.g. all plank types). */
 	private static List<Item> options(Ingredient ing) {
 		List<Item> out = new ArrayList<>();
-		ing.items().map(Holder::value).forEach(out::add);
+		for (ItemStack s : ing.getItems())
+			if (!out.contains(s.getItem()))
+				out.add(s.getItem());
 		return out;
 	}
 

@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,7 +19,7 @@ import net.neoforged.fml.loading.FMLPaths;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -867,7 +867,7 @@ public final class BaseData {
 		net.minecraft.world.level.block.state.BlockState s = level.getBlockState(pos);
 		if (s.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
 				&& s.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
-			BlockPos o = net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(pos, s);
+			BlockPos o = pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(s));
 			if (chests.contains(o) && o.asLong() < pos.asLong())
 				return o;
 		}
@@ -882,7 +882,7 @@ public final class BaseData {
 		net.minecraft.world.level.block.state.BlockState s = level.getBlockState(pos);
 		if (s.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
 				&& s.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
-			BlockPos o = net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(pos, s);
+			BlockPos o = pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(s));
 			return chests.contains(o) ? o : null;
 		}
 		return null;
@@ -1232,7 +1232,7 @@ public final class BaseData {
 
 	/** Looks up an item by id string ("minecraft:coal"); empty if the id is malformed or unknown. Shared by other stores. */
 	static Optional<Item> itemById(String id) {
-		Identifier rl = Identifier.tryParse(id);
+		ResourceLocation rl = ResourceLocation.tryParse(id);
 		if (rl == null)
 			return Optional.empty();
 		return BuiltInRegistries.ITEM.getOptional(rl);

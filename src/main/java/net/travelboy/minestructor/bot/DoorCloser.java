@@ -22,7 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -79,7 +79,7 @@ final class DoorCloser {
 	}
 
 	/** The door or gate it opened, still has to shut and is standing in, or null. */
-	static @org.jspecify.annotations.Nullable BlockPos openDoorway(LocalPlayer player, Level level) {
+	static @org.jetbrains.annotations.Nullable BlockPos openDoorway(LocalPlayer player, Level level) {
 		for (BlockPos p : toClose)
 			if (stillOpen(level, p) && inDoorway(player, level, p))
 				return p;
@@ -171,7 +171,10 @@ final class DoorCloser {
 				BlockPos best = null;
 				BlockHitResult bestHit = null;
 				for (BlockPos p : toClose) {
-					if (inDoorway(player, level, p) || (jobWalking && onPathAhead(player, p)))
+					// Walking: also not while it still brushes the gate block. Baritone cuts the corner past the gatepost, and
+					// shutting the gate then (it was no longer "on the path") pinned it against the fence until it gave up.
+					if (inDoorway(player, level, p) || (jobWalking && (onPathAhead(player, p)
+							|| player.getBoundingBox().inflate(0.35, 0, 0.35).intersects(new AABB(p)))))
 						continue;
 					BlockHitResult h = BlockPlacer.visibleHit(level, player, p);
 					if (h != null) {

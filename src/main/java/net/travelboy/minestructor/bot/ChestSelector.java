@@ -3,11 +3,11 @@ package net.travelboy.minestructor.bot;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
+import net.travelboy.minestructor.compat.GizmoStyle;
+import net.travelboy.minestructor.compat.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
@@ -19,7 +19,7 @@ import net.minecraft.world.phys.HitResult;
 
 import net.neoforged.neoforge.client.event.InputEvent;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
@@ -105,17 +105,17 @@ public final class ChestSelector {
 		if (p == null)
 			return;
 		if (on)
-			p.sendOverlayMessage(Component.literal(switch (t) {
+			p.displayClientMessage(Component.literal(switch (t) {
 				case BASE -> "Selecting base chests: punch chests inside your base to add or remove them";
 				case STATIONS -> "Selecting workstations: punch furnaces, crafting tables and the like to add or remove them";
 				default -> "Selecting chests: punch chests to add or remove them";
-			}));
+			}), true);
 		else
-			p.sendOverlayMessage(Component.literal(switch (was) {
+			p.displayClientMessage(Component.literal(switch (was) {
 				case BASE -> "Done selecting base chests (" + BaseData.chestCount() + ")";
 				case STATIONS -> "Done selecting workstations (" + BaseData.stationCount() + ")";
 				default -> "Done selecting chests (" + StorageChests.count() + ")";
-			}));
+			}), true);
 	}
 
 	/**
@@ -151,10 +151,10 @@ public final class ChestSelector {
 			BlockPos key = Stations.normalize(punched, pos); // either half of a bed means the bed
 			if (BaseData.isStation(key)) {
 				BaseData.removeStation(key);
-				mc.player.sendOverlayMessage(Component.literal("Removed " + name + " (" + BaseData.stationCount() + " workstations)"));
+				mc.player.displayClientMessage(Component.literal("Removed " + name + " (" + BaseData.stationCount() + " workstations)"), true);
 			} else {
 				String msg = BaseData.addStation(pos);
-				mc.player.sendOverlayMessage(Component.literal(msg.equals("Added") ? "Added " + name + " (" + BaseData.stationCount() + " workstations)" : msg));
+				mc.player.displayClientMessage(Component.literal(msg.equals("Added") ? "Added " + name + " (" + BaseData.stationCount() + " workstations)" : msg), true);
 			}
 			return;
 		}
@@ -162,20 +162,20 @@ public final class ChestSelector {
 			BlockPos registered = registeredIn(mc.level, pos, BaseData.chests());
 			if (registered != null) {
 				BaseData.removeChest(registered);
-				mc.player.sendOverlayMessage(Component.literal("Removed base chest (" + BaseData.chestCount() + " selected)"));
+				mc.player.displayClientMessage(Component.literal("Removed base chest (" + BaseData.chestCount() + " selected)"), true);
 			} else {
 				String msg = BaseData.addChest(pos);
-				mc.player.sendOverlayMessage(Component.literal(msg.equals("Added") ? "Added base chest (" + BaseData.chestCount() + " selected)" : msg));
+				mc.player.displayClientMessage(Component.literal(msg.equals("Added") ? "Added base chest (" + BaseData.chestCount() + " selected)" : msg), true);
 			}
 			return;
 		}
 		BlockPos registered = registeredIn(mc.level, pos, StorageChests.list());
 		if (registered != null) {
 			StorageChests.remove(registered);
-			mc.player.sendOverlayMessage(Component.literal("Removed chest (" + StorageChests.count() + " selected)"));
+			mc.player.displayClientMessage(Component.literal("Removed chest (" + StorageChests.count() + " selected)"), true);
 		} else {
 			String msg = StorageChests.add(pos);
-			mc.player.sendOverlayMessage(Component.literal(msg.startsWith("Added") ? "Added chest (" + StorageChests.count() + " selected)" : msg));
+			mc.player.displayClientMessage(Component.literal(msg.startsWith("Added") ? "Added chest (" + StorageChests.count() + " selected)" : msg), true);
 		}
 		BuildController.onChestsChanged();
 	}
@@ -217,7 +217,7 @@ public final class ChestSelector {
 		AABB box = new AABB(p);
 		BlockState s = level.getBlockState(p);
 		if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE)
-			box = box.minmax(new AABB(ChestBlock.getConnectedBlockPos(p, s)));
+			box = box.minmax(new AABB(p.relative(ChestBlock.getConnectedDirection(s))));
 		return box.inflate(0.003);
 	}
 
@@ -231,7 +231,7 @@ public final class ChestSelector {
 			return pos;
 		BlockState s = level.getBlockState(pos);
 		if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-			BlockPos other = ChestBlock.getConnectedBlockPos(pos, s);
+			BlockPos other = pos.relative(ChestBlock.getConnectedDirection(s));
 			if (list.contains(other))
 				return other;
 		}

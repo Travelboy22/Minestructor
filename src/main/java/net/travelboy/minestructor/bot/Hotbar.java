@@ -3,7 +3,7 @@ package net.travelboy.minestructor.bot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 
 import java.util.Set;
 
@@ -30,7 +30,7 @@ import java.util.Set;
  * push out the pickaxe that was about to be needed, and food and tools fought over slots.
  *
  * <h2>Porting notes</h2>
- * {@code Inventory#getSelectedSlot()/setSelectedSlot()}, {@code ContainerInput.SWAP} on the player's
+ * {@code Inventory#getSelectedSlot()/setSelectedSlot()}, {@code ClickType.SWAP} on the player's
  * inventory menu (menu slots 9-35 = inventory 9-35; button = hotbar index). Only works while no other
  * container is open (the server rejects it otherwise).
  */
@@ -49,7 +49,7 @@ final class Hotbar {
 		if (p == null)
 			return;
 		ToolManager.swapInWhileBreaking(p); // The right tool comes up from the inventory when digging starts
-		touch(p.getInventory().getSelectedSlot());
+		touch(p.getInventory().selected);
 	}
 
 	/** Marks a hotbar index as just used. */
@@ -78,14 +78,14 @@ final class Hotbar {
 		if (pick < 0) {
 			long oldest = Long.MAX_VALUE;
 			for (int i = FIRST; i <= LAST; i++)
-				if (!keep.contains(i) && i != inv.getSelectedSlot() && lastUsed[i] < oldest) {
+				if (!keep.contains(i) && i != inv.selected && lastUsed[i] < oldest) {
 					oldest = lastUsed[i];
 					pick = i;
 				}
 		}
 		if (pick < 0)
 			return -1;
-		mc.gameMode.handleContainerInput(p.inventoryMenu.containerId, invSlot, pick, ContainerInput.SWAP, p);
+		mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, invSlot, pick, ClickType.SWAP, p);
 		touch(pick);
 		return pick;
 	}
@@ -95,7 +95,7 @@ final class Hotbar {
 		int h = bring(p, invSlot, Set.of());
 		if (h < 0)
 			return false;
-		p.getInventory().setSelectedSlot(h);
+		p.getInventory().selected = h;
 		return true;
 	}
 }

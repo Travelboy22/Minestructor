@@ -6,7 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.InBedChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -145,8 +145,8 @@ public final class Freecam {
 		Minecraft mc = Minecraft.getInstance();
 		double ss = mc.options.sensitivity().get() * 0.6 + 0.2;
 		double sens = ss * ss * ss * 8.0;
-		double x = dx * sens * (mc.options.invertMouseX().get() ? -1 : 1);
-		double y = dy * sens * (mc.options.invertMouseY().get() ? -1 : 1);
+		double x = dx * sens * 1 /* 1.21.1 has no horizontal invert */;
+		double y = dy * sens * (mc.options.invertYMouse().get() ? -1 : 1);
 		yaw += (float) (x * 0.15);
 		pitch = Mth.clamp(pitch + (float) (y * 0.15), -89f, 89f);
 	}
@@ -213,7 +213,7 @@ public final class Freecam {
 		InputConstants.Key key = k.getKey();
 		if (key.getType() != InputConstants.Type.KEYSYM || key.getValue() == InputConstants.UNKNOWN.getValue())
 			return false;
-		return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key.getValue());
+		return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), key.getValue());
 	}
 
 	/**
@@ -244,13 +244,13 @@ public final class Freecam {
 			holdingMouse = true;
 			lastX = mc.mouseHandler.xpos();
 			lastY = mc.mouseHandler.ypos();
-			InputConstants.grabOrReleaseMouse(mc.getWindow(), GLFW.GLFW_CURSOR_DISABLED, lastX, lastY);
+			InputConstants.grabOrReleaseMouse(mc.getWindow().getWindow(), GLFW.GLFW_CURSOR_DISABLED, lastX, lastY);
 			return;
 		}
 		if (!want && holdingMouse) {
 			holdingMouse = false;
 			if (mc.screen != null) // freecam off (or window lost focus) with the screen still open: give the cursor back
-				InputConstants.grabOrReleaseMouse(mc.getWindow(), GLFW.GLFW_CURSOR_NORMAL, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
+				InputConstants.grabOrReleaseMouse(mc.getWindow().getWindow(), GLFW.GLFW_CURSOR_NORMAL, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
 			return;
 		}
 		if (holdingMouse) {

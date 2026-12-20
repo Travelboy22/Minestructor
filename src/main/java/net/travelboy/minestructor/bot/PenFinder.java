@@ -58,7 +58,7 @@ final class PenFinder {
 	}
 
 	/** The box of the closed-in space round {@code start} (x0,y0,z0,x1,y1,z1), or null if it isn't a pen. */
-	private static int @org.jspecify.annotations.Nullable [] fill(Level level, BlockPos start, Set<Long> covered) {
+	private static int @org.jetbrains.annotations.Nullable [] fill(Level level, BlockPos start, Set<Long> covered) {
 		Set<Long> seen = new HashSet<>();
 		ArrayDeque<BlockPos> q = new ArrayDeque<>();
 		BlockPos s0 = floorNear(level, start, 1);
@@ -116,7 +116,7 @@ final class PenFinder {
 	 * Where an animal would stand in this column within {@code step} blocks up or down of {@code p}'s height: solid ground
 	 * under it, room for its feet and head, no fluid. Null if there's no such place.
 	 */
-	private static @org.jspecify.annotations.Nullable BlockPos floorNear(Level level, BlockPos p, int step) {
+	private static @org.jetbrains.annotations.Nullable BlockPos floorNear(Level level, BlockPos p, int step) {
 		for (int dy : new int[] { 0, 1, -1, 2, -2 }) {
 			if (Math.abs(dy) > step)
 				continue;

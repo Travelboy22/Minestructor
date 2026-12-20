@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -415,7 +415,7 @@ final class HusbandryJob {
 				// The extras.
 				if (r[4] == 1 && kind.equals("sheep")) {
 					for (Animal a : adults)
-						if (!culling.contains(a.getId()) && a instanceof net.minecraft.world.entity.animal.sheep.Sheep sh && sh.readyForShearing()) {
+						if (!culling.contains(a.getId()) && a instanceof net.minecraft.world.entity.animal.Sheep sh && sh.readyForShearing()) {
 							if (!shears && !fetched && base.getOrDefault(Items.SHEARS, 0) > 0)
 								shopping.put(Items.SHEARS, 1);
 							if (shears)
@@ -503,6 +503,8 @@ final class HusbandryJob {
 			look.step(player);
 		}
 		if (d > 3.0) {
+			// No wheat in hand on the way: the herd follows it, out through the gate too
+			putAwayFeed(player);
 			if (timer % 20 == 1 || !baritone().getCustomGoalProcess().isActive())
 				// Within 2, not 1: an animal near the fence is reached across it from outside, instead of the bot walking
 				// in through the gate and standing in the open gateway while it works (the herd walked out past it).
@@ -513,6 +515,7 @@ final class HusbandryJob {
 		// it. Step on in toward the animal first; the gate is shut behind it once it's clear.
 		BlockPos doorway = DoorCloser.openDoorway(player, level);
 		if (doorway != null) {
+			putAwayFeed(player);
 			// Two blocks past the gate on the animal's side, not "near the animal": with the animal just inside,
 			// near it was still the gateway, and it stood there until it gave up ("couldn't get to a sheep").
 			if (!baritone().getCustomGoalProcess().isActive())
@@ -575,7 +578,7 @@ final class HusbandryJob {
 	private static boolean done(Task t, Animal a) {
 		return switch (t.act()) {
 			case CULL -> !a.isAlive();
-			case SHEAR -> a instanceof net.minecraft.world.entity.animal.sheep.Sheep sh && sh.isSheared();
+			case SHEAR -> a instanceof net.minecraft.world.entity.animal.Sheep sh && sh.isSheared();
 			case FEED, MILK -> clickWait == 1;
 		};
 	}
@@ -590,7 +593,7 @@ final class HusbandryJob {
 	}
 
 	private static void interact(Minecraft mc, LocalPlayer player, Animal a, Vec3 hit) {
-		mc.gameMode.interact(player, a, new net.minecraft.world.phys.EntityHitResult(a, hit), InteractionHand.MAIN_HAND);
+		if (!mc.gameMode.interactAt(player, a, new net.minecraft.world.phys.EntityHitResult(a, hit), InteractionHand.MAIN_HAND).consumesAction()) mc.gameMode.interact(player, a, InteractionHand.MAIN_HAND); // 1.21.1: at the hit point, then the entity
 		player.swing(InteractionHand.MAIN_HAND);
 	}
 
@@ -600,7 +603,7 @@ final class HusbandryJob {
 	 */
 	private static void putAwayFeed(LocalPlayer player) {
 		Inventory inv = player.getInventory();
-		if (!isFeed(inv.getItem(inv.getSelectedSlot())))
+		if (!isFeed(inv.getItem(inv.selected)))
 			return;
 		int pick = -1;
 		for (int i = 0; i < 9; i++) {
@@ -613,7 +616,7 @@ final class HusbandryJob {
 				pick = i;
 		}
 		if (pick >= 0)
-			inv.setSelectedSlot(pick);
+			inv.selected = pick;
 	}
 
 	/** Breeding food of any kind looked after here (wheat, seeds, carrots...). */
@@ -642,11 +645,11 @@ final class HusbandryJob {
 		if (MenuClicker.selectMatching(player, s -> s.is(ItemTags.AXES)))
 			return;
 		Inventory inv = player.getInventory();
-		if (!inv.getItem(inv.getSelectedSlot()).is(ItemTags.SWORDS))
+		if (!inv.getItem(inv.selected).is(ItemTags.SWORDS))
 			return;
 		for (int i = 0; i < 9; i++)
 			if (!inv.getItem(i).is(ItemTags.SWORDS)) {
-				inv.setSelectedSlot(i);
+				inv.selected = i;
 				return;
 			}
 	}

@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -285,7 +285,7 @@ final class HuntJob {
 			stage = Stage.FIND;
 			return;
 		}
-		if (shearing && t instanceof net.minecraft.world.entity.animal.sheep.Sheep sh && sh.isSheared()) {
+		if (shearing && t instanceof net.minecraft.world.entity.animal.Sheep sh && sh.isSheared()) {
 			// Sheared: pick up the wool that popped out.
 			kills++;
 			baritone().getPathingBehavior().cancelEverything();
@@ -337,7 +337,7 @@ final class HuntJob {
 			}
 			Vec3 hit = crosshairHit(player, t, 3.0);
 			if (hit != null && MenuClicker.selectItem(player, net.minecraft.world.item.Items.SHEARS)) {
-				mc.gameMode.interact(player, t, new net.minecraft.world.phys.EntityHitResult(t, hit), InteractionHand.MAIN_HAND);
+				if (!mc.gameMode.interactAt(player, t, new net.minecraft.world.phys.EntityHitResult(t, hit), InteractionHand.MAIN_HAND).consumesAction()) mc.gameMode.interact(player, t, InteractionHand.MAIN_HAND); // 1.21.1: at the hit point, then the entity
 				player.swing(InteractionHand.MAIN_HAND);
 				shearWait = 10;
 				closeTicks = 0;
@@ -397,7 +397,7 @@ final class HuntJob {
 		for (Animal a : all) {
 			if (shearing) {
 				// Shearing hurts nobody: any adult sheep of the colour that still has its wool (pens too).
-				if (a instanceof net.minecraft.world.entity.animal.sheep.Sheep sh && sh.readyForShearing() && sh.getColor() == woolColor && !skipped.contains(a.getId())
+				if (a instanceof net.minecraft.world.entity.animal.Sheep sh && sh.readyForShearing() && sh.getColor() == woolColor && !skipped.contains(a.getId())
 						&& !Guardian.inDangerZone(a.blockPosition()))
 					ok.add(a);
 				continue;

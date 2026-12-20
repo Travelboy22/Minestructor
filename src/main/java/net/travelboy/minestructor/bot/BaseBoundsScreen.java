@@ -1,6 +1,6 @@
 package net.travelboy.minestructor.bot;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Edit the base area's two corners by typing their X, Y and Z (opened from the Project tab's
@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
  * {@code EditBox} with {@code setFilter}/{@code setResponder}/{@code setTextColor}; same 26.1 screen
  * API as the other screens.
  */
-public final class BaseBoundsScreen extends Screen {
+public final class BaseBoundsScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int MAX_SIZE = 512;
 
 	private final @Nullable Screen parent;

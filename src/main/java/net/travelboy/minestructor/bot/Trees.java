@@ -2,7 +2,7 @@ package net.travelboy.minestructor.bot;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -114,7 +114,7 @@ final class Trees {
 		List<Kind> out = new ArrayList<>();
 		byBlock.clear();
 		for (Block b : BuiltInRegistries.BLOCK) {
-			Identifier key = BuiltInRegistries.BLOCK.getKey(b);
+			ResourceLocation key = BuiltInRegistries.BLOCK.getKey(b);
 			String path = key.getPath();
 			if (path.startsWith("stripped_") || !b.defaultBlockState().is(BlockTags.LOGS))
 				continue;
@@ -167,12 +167,12 @@ final class Trees {
 	}
 
 	private static @Nullable Block block(String ns, String path) {
-		Identifier id = Identifier.tryParse(ns + ":" + path);
+		ResourceLocation id = ResourceLocation.tryParse(ns + ":" + path);
 		return id == null ? null : BuiltInRegistries.BLOCK.getOptional(id).filter(x -> x != Blocks.AIR).orElse(null);
 	}
 
 	private static @Nullable Item item(String ns, String path) {
-		Identifier id = Identifier.tryParse(ns + ":" + path);
+		ResourceLocation id = ResourceLocation.tryParse(ns + ":" + path);
 		return id == null ? null : BuiltInRegistries.ITEM.getOptional(id).filter(x -> x != Items.AIR).orElse(null);
 	}
 

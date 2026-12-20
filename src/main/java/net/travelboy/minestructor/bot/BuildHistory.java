@@ -5,12 +5,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -168,7 +168,7 @@ final class BuildHistory {
 	}
 
 	private static String itemName(String id) {
-		Identifier rl = Identifier.tryParse(id);
+		ResourceLocation rl = ResourceLocation.tryParse(id);
 		Item it = rl == null ? null : BuiltInRegistries.ITEM.getOptional(rl).orElse(null);
 		return it != null ? MaterialReport.itemName(it) : id;
 	}

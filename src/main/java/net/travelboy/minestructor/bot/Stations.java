@@ -5,12 +5,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipePropertySet;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -107,20 +106,20 @@ public final class Stations {
 		return t == Type.FURNACE ? 200 : 100;
 	}
 
-	/** The recipe property set listing valid inputs for a furnace type. */
-	private static ResourceKey<RecipePropertySet> inputSet(Type t) {
+	/** The recipe type a furnace type cooks. */
+	private static net.minecraft.world.item.crafting.RecipeType<? extends net.minecraft.world.item.crafting.AbstractCookingRecipe> recipeType(Type t) {
 		return switch (t) {
-			case BLAST_FURNACE -> RecipePropertySet.BLAST_FURNACE_INPUT;
-			case SMOKER -> RecipePropertySet.SMOKER_INPUT;
-			default -> RecipePropertySet.FURNACE_INPUT;
+			case BLAST_FURNACE -> net.minecraft.world.item.crafting.RecipeType.BLASTING;
+			case SMOKER -> net.minecraft.world.item.crafting.RecipeType.SMOKING;
+			default -> net.minecraft.world.item.crafting.RecipeType.SMELTING;
 		};
 	}
 
-	/** True if this furnace type accepts the item as an ingredient. */
+	/** True if this furnace type accepts the item as an ingredient (1.21.1: a recipe of its type takes it). */
 	public static boolean canSmeltIn(Level level, Type t, ItemStack stack) {
-		if (!t.isFurnace())
+		if (!t.isFurnace() || stack.isEmpty())
 			return false;
-		return level.recipeAccess().propertySet(inputSet(t)).test(stack);
+		return level.getRecipeManager().getRecipeFor(recipeType(t), new net.minecraft.world.item.crafting.SingleRecipeInput(stack), level).isPresent();
 	}
 
 	/** Anything that can go in a regular furnace, blast furnace or smoker. */

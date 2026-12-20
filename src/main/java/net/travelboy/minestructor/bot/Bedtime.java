@@ -47,7 +47,7 @@ final class Bedtime {
 
 	/** The time of day, 0-23999. */
 	static long timeOfDay(Level level) {
-		return Math.floorMod(level.getOverworldClockTime(), 24000L);
+		return Math.floorMod(level.getDayTime(), 24000L);
 	}
 
 	/**

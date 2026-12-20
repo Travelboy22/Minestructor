@@ -1,11 +1,11 @@
 package net.travelboy.minestructor.bot;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +28,7 @@ import java.util.Locale;
  * Every choice is saved straight to {@link BotConfig} (per world). Changing the direction or
  * pressing "Reset progress" re-sets the entrance, which forgets the dug stairs/branches.
  */
-public final class MineScreen extends Screen {
+public final class MineScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	/** Choice lists: heights (MIN_VALUE = auto), branch lengths, trip minutes (0 = until full). */
 	private static final int[] HEIGHTS = { Integer.MIN_VALUE, 64, 48, 32, 16, 0, -16, -32, -48, -58 };
 	private static final int[] BRANCHES = { 8, 16, 24, 32, 48 };
@@ -209,7 +209,7 @@ public final class MineScreen extends Screen {
 	/** The automatic height for the ticked ores. */
 	private int autoY() {
 		var level = Minecraft.getInstance().level;
-		return Ores.autoY(targets(), level != null ? level.getMinY() : -64);
+		return Ores.autoY(targets(), level != null ? level.getMinBuildHeight() : -64);
 	}
 
 	/** "north", "east"... */

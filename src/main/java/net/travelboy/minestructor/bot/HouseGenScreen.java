@@ -2,7 +2,7 @@ package net.travelboy.minestructor.bot;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Rotation;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Random;
 
@@ -24,7 +24,7 @@ import java.util.Random;
  * kept), showing the progress and what it's working on. When it's done the game thread writes the schematic and places
  * it ({@link HouseGenerator#place}), the screen closes and the result goes to chat. Cancel closes it and drops the result.
  */
-public final class HouseGenScreen extends Screen {
+public final class HouseGenScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	static final int CANDIDATES = 48;
 
 	private final @Nullable Screen parent;

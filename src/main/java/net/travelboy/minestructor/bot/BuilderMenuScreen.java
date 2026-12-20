@@ -2,16 +2,16 @@ package net.travelboy.minestructor.bot;
 
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -47,7 +47,7 @@ import java.util.List;
  * {@code GuiGraphics}); mouse input arrives as {@code MouseButtonEvent}. The menu is not a pause
  * screen, so the bot keeps working (and the game keeps running in singleplayer) while it's open.
  */
-public final class BuilderMenuScreen extends Screen {
+public final class BuilderMenuScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	/** The menu tabs. */
 	public enum Tab {
 		CONSTRUCTION, PROJECT, SURVIVAL, OPTIONS
@@ -991,8 +991,8 @@ public final class BuilderMenuScreen extends Screen {
 	 * changed in Controls) closes the menu too. The menu has no text boxes, so the key never needs to be typed here.
 	 */
 	@Override
-	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-		if (MinestructorClient.KEY_MENU.matches(event)) {
+	public boolean keyPressed(net.travelboy.minestructor.compat.KeyEvent event) {
+		if (MinestructorClient.KEY_MENU.matches(event.key(), event.scancode())) {
 			onClose();
 			return true;
 		}

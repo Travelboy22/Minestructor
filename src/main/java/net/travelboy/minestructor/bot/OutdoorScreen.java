@@ -1,19 +1,19 @@
 package net.travelboy.minestructor.bot;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +24,7 @@ import java.util.List;
  * the player stands when pressing Start), how much (or until stopped) and the task's own switch (replanting saplings /
  * cooking the meat at the base). Every choice is saved to {@link BotConfig} (per world), like the mining screen.
  */
-public final class OutdoorScreen extends Screen {
+public final class OutdoorScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int[] RADII = { 16, 24, 32, 48, 64, 96, 128, 160 };
 	private static final int[] AMOUNTS = { 16, 32, 64, 128, 256, 512, 1024, 0 };
 
@@ -226,7 +226,7 @@ public final class OutdoorScreen extends Screen {
 				return SurvivalController.gather(s, BotConfig.woodAmount, BotConfig.woodRadius, BotConfig.woodReplant);
 			}
 			case GATHER -> {
-				Identifier id = Identifier.tryParse(BotConfig.gatherItem);
+				ResourceLocation id = ResourceLocation.tryParse(BotConfig.gatherItem);
 				Item item = id == null ? null : BuiltInRegistries.ITEM.getOptional(id).orElse(null);
 				ItemSources.Source s = item == null ? null : ItemSources.sourceOf(item);
 				if (s == null || s.kind() != ItemSources.Kind.SURFACE)

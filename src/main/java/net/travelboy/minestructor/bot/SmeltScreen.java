@@ -1,28 +1,24 @@
 package net.travelboy.minestructor.bot;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.recipebook.RecipeCollection;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
-import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 import net.minecraft.world.level.Level;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,7 +42,7 @@ import java.util.Map;
  * {@link #mouseClicked}; a single shared {@link EditBox} is moved onto a row when its number is
  * clicked.
  */
-public final class SmeltScreen extends Screen {
+public final class SmeltScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int ROW_H = 20;
 	private static final int LIST_TOP = 50;
 
@@ -177,19 +173,17 @@ public final class SmeltScreen extends Screen {
 	/** What each furnace input turns into, from the recipe book (only recipes you've unlocked). */
 	private static Map<Item, Item> furnaceOutputs(Level level, LocalPlayer player) {
 		Map<Item, Item> out = new HashMap<>();
-		ContextMap ctx = SlotDisplayContext.fromLevel(level);
-		for (RecipeCollection c : player.getRecipeBook().getCollections()) {
-			for (RecipeDisplayEntry e : c.getRecipes()) {
-				if (!(e.display() instanceof FurnaceRecipeDisplay f))
+		// 1.21.1: furnace recipes straight from the recipe manager, the unlocked ones (recipe book) only
+		for (net.minecraft.world.item.crafting.RecipeHolder<?> h : level.getRecipeManager().getRecipes()) {
+			if (!(h.value() instanceof net.minecraft.world.item.crafting.SmeltingRecipe f) || !player.getRecipeBook().contains(h))
+				continue;
+			try {
+				ItemStack result = f.getResultItem(level.registryAccess());
+				if (result.isEmpty() || f.getIngredients().isEmpty())
 					continue;
-				try {
-					ItemStack result = f.result().resolveForFirstStack(ctx);
-					if (result.isEmpty())
-						continue;
-					for (ItemStack in : f.ingredient().resolveForStacks(ctx))
-						out.putIfAbsent(in.getItem(), result.getItem());
-				} catch (Exception ignored) {
-				}
+				for (ItemStack in : f.getIngredients().get(0).getItems())
+					out.putIfAbsent(in.getItem(), result.getItem());
+			} catch (Exception ignored) {
 			}
 		}
 		return out;
@@ -457,7 +451,7 @@ public final class SmeltScreen extends Screen {
 
 	/** Amount step for a click: 64 with Ctrl, 8 with Shift, else 1. */
 	private int step(MouseButtonEvent e) {
-		return e.hasControlDown() ? 64 : e.hasShiftDown() ? 8 : 1;
+		return net.minecraft.client.gui.screens.Screen.hasControlDown() ? 64 : net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 8 : 1;
 	}
 
 	@Override

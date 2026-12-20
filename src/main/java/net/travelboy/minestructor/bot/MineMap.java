@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Block;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -331,9 +331,9 @@ final class MineMap {
 					break;
 				run++;
 				Direction l = d.getClockWise(), r = d.getCounterClockWise();
-				boolean wallL = level.getBlockState(q.relative(l)).isSolidRender() || level.getBlockState(q.relative(l, 2)).isSolidRender();
-				boolean wallR = level.getBlockState(q.relative(r)).isSolidRender() || level.getBlockState(q.relative(r, 2)).isSolidRender();
-				boolean roof = level.getBlockState(q.above(2)).isSolidRender();
+				boolean wallL = level.getBlockState(q.relative(l)).isSolidRender(level, q.relative(l)) || level.getBlockState(q.relative(l, 2)).isSolidRender(level, q.relative(l, 2));
+				boolean wallR = level.getBlockState(q.relative(r)).isSolidRender(level, q.relative(r)) || level.getBlockState(q.relative(r, 2)).isSolidRender(level, q.relative(r, 2));
+				boolean roof = level.getBlockState(q.above(2)).isSolidRender(level, q.above(2));
 				if (wallL && wallR && roof)
 					walled++;
 			}

@@ -1,17 +1,17 @@
 package net.travelboy.minestructor.bot;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,7 +31,7 @@ import java.util.Set;
  * Left-out farms are remembered by name for the session only ({@link #skipped}); farm names are
  * unique within a place.
  */
-public final class FarmScreen extends Screen {
+public final class FarmScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int ROW_H = 22;
 	/** Repeat choices in minutes (0 = once). */
 	private static final int[] INTERVALS = { 0, 5, 10, 20, 30, 60 };

@@ -18,7 +18,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -107,7 +107,7 @@ public final class StorageChests {
 			return "That isn't a chest or barrel.";
 		if (chests.contains(pos))
 			return "That chest is already on the list.";
-		if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE && chests.contains(ChestBlock.getConnectedBlockPos(pos, s)))
+		if (s.getBlock() instanceof ChestBlock && s.getValue(ChestBlock.TYPE) != ChestType.SINGLE && chests.contains(pos.relative(ChestBlock.getConnectedDirection(s))))
 			return "The other half of that double chest is already on the list.";
 		chests.add(pos.immutable());
 		save();
@@ -151,7 +151,7 @@ public final class StorageChests {
 		net.minecraft.world.level.block.state.BlockState s = level.getBlockState(pos);
 		if (s.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
 				&& s.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
-			BlockPos o = net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(pos, s);
+			BlockPos o = pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(s));
 			if (chests.contains(o) && o.asLong() < pos.asLong())
 				return o;
 		}
@@ -166,7 +166,7 @@ public final class StorageChests {
 		net.minecraft.world.level.block.state.BlockState s = level.getBlockState(pos);
 		if (s.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
 				&& s.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
-			BlockPos o = net.minecraft.world.level.block.ChestBlock.getConnectedBlockPos(pos, s);
+			BlockPos o = pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(s));
 			return chests.contains(o) ? o : null;
 		}
 		return null;

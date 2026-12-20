@@ -9,7 +9,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -309,7 +309,7 @@ final class CraftJob {
 				timer = 0;
 				if (batch == 0)
 					batch = Math.min(step.times() - timesDone, maxBatch(step.recipe()));
-				mc.gameMode.handlePlaceRecipe(menu.containerId, step.recipe().id(), false);
+				mc.gameMode.handlePlaceRecipe(menu.containerId, step.recipe().id().holder(), false);
 				if (++placed >= batch) {
 					phase = Phase.WAIT_RESULT;
 					timer = -4; // let the grid fill on the server
@@ -370,10 +370,9 @@ final class CraftJob {
 	private static int maxBatch(CraftPlanner.Recipe r) {
 		int max = 64;
 		for (var ing : r.ingredients()) {
-			@SuppressWarnings("deprecation")
-			var first = ing.items().findFirst();
-			if (first.isPresent())
-				max = Math.min(max, first.get().value().getDefaultMaxStackSize());
+			var items = ing.getItems();
+			if (items.length > 0)
+				max = Math.min(max, items[0].getMaxStackSize());
 		}
 		return Math.max(1, max);
 	}

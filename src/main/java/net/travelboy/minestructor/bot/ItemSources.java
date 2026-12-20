@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -64,7 +64,7 @@ final class ItemSources {
 			return 4;
 		if (s.is(Items.IRON_PICKAXE))
 			return 3;
-		if (s.is(Items.STONE_PICKAXE) || s.is(Items.COPPER_PICKAXE))
+		if (s.is(Items.STONE_PICKAXE))
 			return 2;
 		return 1; // wooden, golden
 	}

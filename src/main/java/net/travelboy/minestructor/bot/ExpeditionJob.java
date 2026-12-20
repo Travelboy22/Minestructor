@@ -29,7 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -186,7 +186,7 @@ final class ExpeditionJob {
 	}
 
 	private static Boat boatStage = Boat.NONE;
-	private static net.minecraft.world.entity.vehicle.boat.@Nullable AbstractBoat boat;
+	private static @Nullable net.minecraft.world.entity.vehicle.Boat boat;
 	private static @Nullable BlockPos boatAt;
 	private static int boatTimer, boatCooldown, boatStuck;
 	private static Vec3 boatLast = Vec3.ZERO;
@@ -649,10 +649,10 @@ final class ExpeditionJob {
 			int mx = (cx << 4) + 8, mz = (cz << 4) + 8;
 			BlockPos mid = new BlockPos(mx, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mx, mz), mz);
 			level.getBiome(mid).unwrapKey().ifPresent(k -> {
-				String id = k.identifier().toString();
+				String id = k.location().toString();
 				if (Atlas.rememberQuiet("biome:" + id, mid, 160)) {
 					newPlaces++;
-					newBiomes.add(k.identifier().getPath().replace('_', ' '));
+					newBiomes.add(k.location().getPath().replace('_', ' '));
 				}
 			});
 		}
@@ -809,7 +809,7 @@ final class ExpeditionJob {
 			case PLACED -> {
 				BlockPos at = boatAt;
 				if (at != null)
-					for (net.minecraft.world.entity.vehicle.boat.AbstractBoat bt : level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.boat.AbstractBoat.class,
+					for (net.minecraft.world.entity.vehicle.Boat bt : level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.Boat.class,
 							new AABB(at).inflate(4), x -> x.isAlive() && x.getPassengers().isEmpty())) {
 						boat = bt;
 						look.aim(player, bt.getBoundingBox().getCenter());
@@ -846,7 +846,7 @@ final class ExpeditionJob {
 					look.follow(player, bt.getBoundingBox().getCenter());
 					if (look.step(player) && boatTimer % 10 == 0 && mc.gameMode != null) {
 						look.hold(player);
-						mc.gameMode.interact(player, bt, new net.minecraft.world.phys.EntityHitResult(bt, bt.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
+						if (!mc.gameMode.interactAt(player, bt, new net.minecraft.world.phys.EntityHitResult(bt, bt.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND).consumesAction()) mc.gameMode.interact(player, bt, InteractionHand.MAIN_HAND); // 1.21.1: at the hit point, then the entity
 					}
 				}
 				if (++boatTimer > 400) {
@@ -988,7 +988,7 @@ final class ExpeditionJob {
 	}
 
 	/** True when solid land is right in front of the boat (time to get out). */
-	private static boolean landAhead(Level level, net.minecraft.world.entity.vehicle.boat.AbstractBoat bt) {
+	private static boolean landAhead(Level level, net.minecraft.world.entity.vehicle.Boat bt) {
 		float yaw = bt.getYRot() * (float) Math.PI / 180f;
 		double fx = -Math.sin(yaw), fz = Math.cos(yaw);
 		for (double d = 1.5; d <= 3.0; d += 0.75) {
@@ -1043,14 +1043,14 @@ final class ExpeditionJob {
 
 	/** Dusk or night (from 18:00 game time until just before sunrise), or badly hurt with food to heal on. */
 	private static boolean needCamp(Level level, LocalPlayer player) {
-		long t = level.getOverworldClockTime() % 24000;
+		long t = level.getDayTime() % 24000;
 		boolean night = t >= 11800 && t < 23300;
 		return night || (player.getHealth() <= 8 && FoodManager.hasFood(player));
 	}
 
 	/** True once it's daytime again (and the bot is healed up when it has food to heal on). */
 	private static boolean morning(Level level, LocalPlayer player) {
-		long t = level.getOverworldClockTime() % 24000;
+		long t = level.getDayTime() % 24000;
 		boolean day = t >= 23600 || t < 11800; // sunrise, once the undead start burning
 		return day && (player.getHealth() >= 14 || !FoodManager.hasFood(player));
 	}
@@ -1237,7 +1237,7 @@ final class ExpeditionJob {
 					return;
 				}
 				// Beds work from dusk (12542); try again every 20 s while monsters are too close.
-				long t = level.getOverworldClockTime() % 24000;
+				long t = level.getDayTime() % 24000;
 				if (t >= 12550 && timer >= 400 && sleepTries < 20) {
 					sleepTries++;
 					timer = 0;

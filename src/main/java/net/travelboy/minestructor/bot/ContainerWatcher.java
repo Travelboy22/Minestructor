@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;

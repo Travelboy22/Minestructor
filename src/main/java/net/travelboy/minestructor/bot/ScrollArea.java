@@ -1,6 +1,6 @@
 package net.travelboy.minestructor.bot;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 
 /**

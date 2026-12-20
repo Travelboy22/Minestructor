@@ -15,7 +15,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -1445,7 +1445,7 @@ public final class BuildController {
 	/** Ticks the Baritone builder may stand still (no movement, no digging, no new block) before {@link #standingStill} fires: 15 s. */
 	private static final int STILL_LIMIT = 300;
 	private static int stillTicks = 0;
-	private static net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 stillAnchor;
+	private static net.minecraft.world.phys.@org.jetbrains.annotations.Nullable Vec3 stillAnchor;
 	private static int stillPlaced = -1;
 	private static float stillYaw, stillPitch;
 
@@ -2852,6 +2852,6 @@ public final class BuildController {
 		if (mc.gui == null)
 			return;
 		MutableComponent line = Component.literal("[Minestructor] ").withStyle(ChatFormatting.GOLD).append(message);
-		mc.gui.getChat().addClientSystemMessage(line);
+		mc.gui.getChat().addMessage(line);
 	}
 }

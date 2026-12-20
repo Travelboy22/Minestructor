@@ -6,7 +6,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -172,11 +172,11 @@ public final class FoodManager {
 					return;
 				}
 				if (Inventory.isHotbarSlot(slot)) {
-					inv.setSelectedSlot(slot);
+					inv.selected = slot;
 				} else {
 					int hotbar = Hotbar.bring(p, slot, java.util.Set.of()); // Hotbar rotation
 					if (hotbar >= 0)
-						inv.setSelectedSlot(hotbar);
+						inv.selected = hotbar;
 				}
 				step = Step.START;
 				timer = 0;

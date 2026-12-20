@@ -3,15 +3,15 @@ package net.travelboy.minestructor.bot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gizmos.GizmoStyle;
-import net.minecraft.gizmos.Gizmos;
+import net.travelboy.minestructor.compat.GizmoStyle;
+import net.travelboy.minestructor.compat.Gizmos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Marking areas by walking their corners, and drawing the saved survival areas in the world.
@@ -83,7 +83,7 @@ public final class BaseMarker {
 		first = null;
 		LocalPlayer p = Minecraft.getInstance().player;
 		if (p != null)
-			p.sendOverlayMessage(Component.literal("Walk to one corner of your " + (t == Target.FARM ? "farm" : t == Target.PEN ? "animal pen" : "base") + " and press B"));
+			p.displayClientMessage(Component.literal("Walk to one corner of your " + (t == Target.FARM ? "farm" : t == Target.PEN ? "animal pen" : "base") + " and press B"), true);
 	}
 
 	/** Cancels marking (no-op if not marking). */
@@ -94,7 +94,7 @@ public final class BaseMarker {
 		first = null;
 		LocalPlayer p = Minecraft.getInstance().player;
 		if (p != null)
-			p.sendOverlayMessage(Component.literal("Marking cancelled"));
+			p.displayClientMessage(Component.literal("Marking cancelled"), true);
 	}
 
 	/** B while marking: set a corner where the player is standing. */
@@ -106,7 +106,7 @@ public final class BaseMarker {
 		BlockPos here = p.blockPosition();
 		if (first == null) {
 			first = here;
-			p.sendOverlayMessage(Component.literal("First corner set at " + BlockPlacer.fmt(here) + ". Walk to the opposite corner and press B"));
+			p.displayClientMessage(Component.literal("First corner set at " + BlockPlacer.fmt(here) + ". Walk to the opposite corner and press B"), true);
 			return;
 		}
 		BlockPos a = first;

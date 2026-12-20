@@ -37,6 +37,18 @@ final class LitematicaGuard {
 	private LitematicaGuard() {
 	}
 
+	/** The mods whose configs MaLiLib knows (older MaLiLib keeps this map private). */
+	@SuppressWarnings("unchecked")
+	private static Set<String> modIds(ConfigManager cm) {
+		try {
+			java.lang.reflect.Field f = ConfigManager.class.getDeclaredField("configHandlers");
+			f.setAccessible(true);
+			return ((java.util.Map<String, ?>) f.get(cm)).keySet();
+		} catch (Exception e) {
+			return Set.of("malilib", "litematica"); // can't tell: assume both set up
+		}
+	}
+
 	/** Called every client tick; does its work once. */
 	static void tick() {
 		if (checked)
@@ -44,7 +56,7 @@ final class LitematicaGuard {
 		checked = true;
 		try {
 			ConfigManager cm = (ConfigManager) ConfigManager.getInstance();
-			Set<String> ids = cm.modIdSet();
+			Set<String> ids = modIds(cm);
 			boolean fixed = false;
 			if (!ids.contains("malilib")) {
 				MinestructorMod.LOGGER.warn("Minestructor: MaLiLib's setup never ran this launch (start-up race); running it now.");

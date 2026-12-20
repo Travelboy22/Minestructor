@@ -208,7 +208,7 @@ public final class SurvivalController {
 	 *
 	 * @return an error message, or null if it started
 	 */
-	public static @org.jspecify.annotations.Nullable String gather(ItemSources.Source src, int amount, int radius, boolean replant) {
+	public static @org.jetbrains.annotations.Nullable String gather(ItemSources.Source src, int amount, int radius, boolean replant) {
 		String busy = busyReason();
 		if (busy != null)
 			return busy;
@@ -227,7 +227,7 @@ public final class SurvivalController {
 	}
 
 	/** Hunts {@code animals} for food within {@code radius} of where the player stands (see {@link OutdoorJob}). */
-	public static @org.jspecify.annotations.Nullable String hunt(Set<net.minecraft.world.entity.EntityType<?>> animals, int amount, int radius, boolean cook) {
+	public static @org.jetbrains.annotations.Nullable String hunt(Set<net.minecraft.world.entity.EntityType<?>> animals, int amount, int radius, boolean cook) {
 		String busy = busyReason();
 		if (busy != null)
 			return busy;
@@ -248,7 +248,7 @@ public final class SurvivalController {
 	}
 
 	/** Looks after the animals in the pens by the player's rules ({@link HusbandryJob}). */
-	public static @org.jspecify.annotations.Nullable String husbandry() {
+	public static @org.jetbrains.annotations.Nullable String husbandry() {
 		String busy = busyReason();
 		if (busy != null)
 			return busy;
@@ -270,7 +270,7 @@ public final class SurvivalController {
 	 * "Fight for me" (kill what's coming at the player right now, then stop) or "Hunt hostile mobs" (seek them
 	 * out round here until stopped). See {@link MobHuntJob}.
 	 */
-	public static @org.jspecify.annotations.Nullable String fightMobs(boolean hunt) {
+	public static @org.jetbrains.annotations.Nullable String fightMobs(boolean hunt) {
 		String busy = busyReason();
 		if (busy != null)
 			return busy;
@@ -288,7 +288,7 @@ public final class SurvivalController {
 	}
 
 	/** Why a new task can't start now (null: it can). */
-	private static @org.jspecify.annotations.Nullable String busyReason() {
+	private static @org.jetbrains.annotations.Nullable String busyReason() {
 		if (Minecraft.getInstance().player == null)
 			return "Not in a world.";
 		if (ProjectController.isRunning())

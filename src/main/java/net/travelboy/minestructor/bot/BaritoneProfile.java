@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CraftingTableBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -421,7 +421,7 @@ public final class BaritoneProfile {
 	}
 
 	/** Baritone's placement penalty from before the cleanup raised it. */
-	private static @org.jspecify.annotations.Nullable Double pillarPenaltyBefore = null;
+	private static @org.jetbrains.annotations.Nullable Double pillarPenaltyBefore = null;
 
 	/** Sets {@code blocksToAvoidBreaking} and its multiplier: the base list, plus the build kinds while a build runs. */
 	private static void updateGuard() {

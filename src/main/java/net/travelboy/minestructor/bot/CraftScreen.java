@@ -1,19 +1,19 @@
 package net.travelboy.minestructor.bot;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.travelboy.minestructor.compat.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.travelboy.minestructor.compat.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,7 +31,7 @@ import java.util.Map;
  * selected row's plan is previewed at the bottom ("Uses ..." or "Missing ..."). The search text is
  * remembered for the session and reset on world change.
  */
-public final class CraftScreen extends Screen {
+public final class CraftScreen extends net.travelboy.minestructor.compat.CompatScreen {
 	private static final int ROW_H = 20;
 
 	/** One recipe line: result item, items per craft, and whether it can be made now. */

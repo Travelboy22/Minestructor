@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -422,7 +422,7 @@ final class BaseLayout {
 			if (cs.getValue(ChestBlock.TYPE) == ChestType.SINGLE)
 				continue;
 			Direction f = cs.getValue(ChestBlock.FACING);
-			BlockPos partner = ChestBlock.getConnectedBlockPos(c, cs);
+			BlockPos partner = c.relative(ChestBlock.getConnectedDirection(cs));
 			for (BlockPos half : new BlockPos[] { c, partner }) {
 				if (level.getBlockState(half.below()).getBlock() instanceof ChestBlock)
 					continue; // already the upper layer
@@ -437,7 +437,7 @@ final class BaseLayout {
 			if (cs.getValue(ChestBlock.TYPE) == ChestType.SINGLE || level.getBlockState(c.below()).getBlock() instanceof ChestBlock)
 				continue;
 			Direction f = cs.getValue(ChestBlock.FACING);
-			BlockPos partner = ChestBlock.getConnectedBlockPos(c, cs);
+			BlockPos partner = c.relative(ChestBlock.getConnectedDirection(cs));
 			Direction along = partner.getX() > c.getX() ? Direction.EAST : partner.getX() < c.getX() ? Direction.WEST
 					: partner.getZ() > c.getZ() ? Direction.SOUTH : Direction.NORTH;
 			for (BlockPos s : new BlockPos[] { partner.relative(along), c.relative(along.getOpposite()) }) {
@@ -497,7 +497,7 @@ final class BaseLayout {
 			BlockState joined = null;
 			for (ChestType t : new ChestType[] { ChestType.LEFT, ChestType.RIGHT }) {
 				BlockState st = state.setValue(ChestBlock.TYPE, t);
-				if (ChestBlock.getConnectedBlockPos(s, st).equals(partner))
+				if (s.relative(ChestBlock.getConnectedDirection(st)).equals(partner))
 					joined = st;
 			}
 			if (joined == null)

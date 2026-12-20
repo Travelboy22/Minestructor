@@ -32,7 +32,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 1000000.0 after checking {@code allowBreak} and {@code allowBreakAnyway}. Runs on Baritone's path thread.
  */
 // Also Baritone's builder's own context (baritone.dt$a overrides the method without calling it; review finding)
-@Mixin(targets = { "baritone.ca", "baritone.dt$a" }, remap = false)
+// 1.11.3 (1.21.1): the walk-to-block process (ej$a) also has its own copy of the method, like the builder's (dt$a)
+@Mixin(targets = { "baritone.ca", "baritone.dt$a", "baritone.ej$a" }, remap = false)
 public abstract class ScaffoldBreakCostMixin {
 	private static final double SCAFFOLD_MULTIPLIER = 0.05;
 	/** Baritone's "impossible" (its COST_INF), the value it uses itself when breaking is off. */

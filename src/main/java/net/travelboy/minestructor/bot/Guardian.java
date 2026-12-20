@@ -22,7 +22,7 @@ import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -35,7 +35,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -412,7 +412,7 @@ public final class Guardian {
 
 	/** Mobs that live in water (drowned, guardians): out of the water they rarely matter. */
 	private static boolean aquatic(Mob m) {
-		return m instanceof net.minecraft.world.entity.monster.zombie.Drowned || m instanceof net.minecraft.world.entity.monster.Guardian;
+		return m instanceof net.minecraft.world.entity.monster.Drowned || m instanceof net.minecraft.world.entity.monster.Guardian;
 	}
 
 	// ------------------------------------------------------------------ danger zones
@@ -487,7 +487,7 @@ public final class Guardian {
 	private static boolean isArcher(Mob m) {
 		// (test feedback): drowned count as ranged attackers in the code, but only the ones holding a
 		// trident can hit from afar; the rest were "archers" noticed from 24 blocks away.
-		if (m instanceof net.minecraft.world.entity.monster.zombie.Drowned)
+		if (m instanceof net.minecraft.world.entity.monster.Drowned)
 			return m.getMainHandItem().is(net.minecraft.world.item.Items.TRIDENT);
 		return m instanceof RangedAttackMob;
 	}
@@ -1311,7 +1311,7 @@ public final class Guardian {
 			if (!inv.getItem(i).is(Items.SHIELD))
 				continue;
 			int menuSlot = Inventory.isHotbarSlot(i) ? 36 + i : i; // the player menu's slot for this inventory slot
-			mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, menuSlot, 40, ContainerInput.SWAP, player); // 40: the off hand
+			mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, menuSlot, 40, ClickType.SWAP, player); // 40: the off hand
 			return;
 		}
 	}
@@ -1517,10 +1517,10 @@ public final class Guardian {
 		if (best < 0 || mc.gameMode == null)
 			return;
 		if (Inventory.isHotbarSlot(best)) {
-			inv.setSelectedSlot(best);
+			inv.selected = best;
 		} else {
-			int hotbar = inv.getSelectedSlot();
-			mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, best, hotbar, ContainerInput.SWAP, player);
+			int hotbar = inv.selected;
+			mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, best, hotbar, ClickType.SWAP, player);
 		}
 	}
 
@@ -1740,7 +1740,7 @@ public final class Guardian {
 	/** Selects the fastest hotbar tool for a block. */
 	private static void bestToolFor(LocalPlayer player, BlockState s) {
 		Inventory inv = player.getInventory();
-		int best = inv.getSelectedSlot();
+		int best = inv.selected;
 		float bestSpeed = inv.getItem(best).getDestroySpeed(s);
 		for (int i = 0; i < 9; i++) {
 			float sp = inv.getItem(i).getDestroySpeed(s);
@@ -1749,7 +1749,7 @@ public final class Guardian {
 				best = i;
 			}
 		}
-		inv.setSelectedSlot(best);
+		inv.selected = best;
 	}
 
 	/** Places a block over the hole, clicking the side of a block at the rim that can be seen from inside. */
@@ -1761,11 +1761,11 @@ public final class Guardian {
 		}
 		Inventory inv = player.getInventory();
 		if (!Inventory.isHotbarSlot(slot)) {
-			int hotbar = inv.getSelectedSlot();
-			mc.gameMode.handleContainerInput(player.inventoryMenu.containerId, slot, hotbar, ContainerInput.SWAP, player);
+			int hotbar = inv.selected;
+			mc.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, slot, hotbar, ClickType.SWAP, player);
 			return; // next tick
 		}
-		inv.setSelectedSlot(slot);
+		inv.selected = slot;
 		for (Direction d : Direction.Plane.HORIZONTAL) {
 			BlockPos rim = shelterTop.relative(d);
 			Direction face = d.getOpposite();

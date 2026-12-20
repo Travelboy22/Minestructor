@@ -23,7 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -109,7 +109,7 @@ final class MineJob {
 
 	/** Pickaxes in order of preference (copper sits between stone and gold by mining level). */
 	private static final Set<Item> PICKAXES_BEST_FIRST = new java.util.LinkedHashSet<>(List.of(Items.NETHERITE_PICKAXE, Items.DIAMOND_PICKAXE, Items.IRON_PICKAXE,
-			Items.STONE_PICKAXE, Items.COPPER_PICKAXE, Items.GOLDEN_PICKAXE, Items.WOODEN_PICKAXE));
+			Items.STONE_PICKAXE, Items.GOLDEN_PICKAXE, Items.WOODEN_PICKAXE));
 	/** Blocks carried for patching/pillaring (Baritone's default throwaway list). */
 	private static final Set<Item> THROWAWAY = Set.of(Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.DIRT, Items.NETHERRACK);
 
@@ -204,7 +204,7 @@ final class MineJob {
 		extraTargets.clear();
 		goals.clear();
 		reachedGoal = false;
-		targetY = y == Integer.MIN_VALUE ? Ores.autoY(targets, level.getMinY()) : Math.max(level.getMinY() + 5, y);
+		targetY = y == Integer.MIN_VALUE ? Ores.autoY(targets, level.getMinBuildHeight()) : Math.max(level.getMinBuildHeight() + 5, y);
 		branchLength = Math.max(4, branchLen);
 		tripLimit = tripMinutes <= 0 ? 0 : tripMinutes * 1200;
 		torches = useTorches;

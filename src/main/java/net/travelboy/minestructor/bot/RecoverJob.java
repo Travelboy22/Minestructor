@@ -8,7 +8,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * After a death, walks back to where the player died and picks up the dropped items (project mode).
@@ -52,7 +52,7 @@ final class RecoverJob {
 			finish("Died in another dimension; the items there are lost.");
 			return;
 		}
-		if (p.blockPosition().distManhattan(deathPos) > 300 || deathPos.getY() < p.level().getMinY()) {
+		if (p.blockPosition().distManhattan(deathPos) > 300 || deathPos.getY() < p.level().getMinBuildHeight()) {
 			finish("Too far (or fell out of the world); the items are lost.");
 			return;
 		}

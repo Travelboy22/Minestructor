@@ -21,7 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -279,11 +279,11 @@ final class FarmJob {
 			return;
 		var inv = player.getInventory();
 		if (kinds.isEmpty()) {
-			if (!inv.getItem(inv.getSelectedSlot()).isDamageableItem())
+			if (!inv.getItem(inv.selected).isDamageableItem())
 				return;
 			for (int i = 0; i < 9; i++)
 				if (!inv.getItem(i).isDamageableItem()) {
-					inv.setSelectedSlot(i);
+					inv.selected = i;
 					return;
 				}
 			return;
@@ -300,7 +300,7 @@ final class FarmJob {
 				}
 			}
 			if (best >= 0) {
-				inv.setSelectedSlot(best);
+				inv.selected = best;
 				return;
 			}
 			if (MenuClicker.selectMatching(player, st -> st.is(k)))

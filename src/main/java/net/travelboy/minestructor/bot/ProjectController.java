@@ -37,7 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import net.travelboy.minestructor.MinestructorMod;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.io.Writer;
@@ -2314,11 +2314,11 @@ public final class ProjectController {
 		// mining comes from the chests, or shows up in the "needs you" list.
 		BlockPos at = BaseData.mineStart();
 		Level lvl = Minecraft.getInstance().level;
-		if (at != null && lvl != null && at.getY() - lvl.getMinY() < MIN_MINE_DEPTH + 6) {
+		if (at != null && lvl != null && at.getY() - lvl.getMinBuildHeight() < MIN_MINE_DEPTH + 6) {
 			ItemSources.miningImpossible = true; // Such items now show as missing
 			if (!saidNoMine) {
 				saidNoMine = true;
-				BuildController.say(Component.literal("The ground here is too shallow to mine (" + (at.getY() - lvl.getMinY())
+				BuildController.say(Component.literal("The ground here is too shallow to mine (" + (at.getY() - lvl.getMinBuildHeight())
 						+ " blocks down to the bottom of the world; a superflat world?). I won't dig a mine: stone, ores and coal can only come from the chests.")
 						.withStyle(ChatFormatting.YELLOW));
 			}
@@ -2385,7 +2385,7 @@ public final class ProjectController {
 			goals.removeIf(g -> !(g.items().contains(Items.COBBLESTONE) || g.items().contains(Items.COBBLED_DEEPSLATE)));
 		}
 		BlockPos entrance = BaseData.mineStart();
-		int shallowY = entrance != null ? entrance.getY() : Math.max(Minecraft.getInstance().level.getMinY() + 8, 16);
+		int shallowY = entrance != null ? entrance.getY() : Math.max(Minecraft.getInstance().level.getMinBuildHeight() + 8, 16);
 		// (test feedback: it strip mined right next to the shelter door, a few blocks under the grass,
 		// and wrecked the landscape): never mine within MIN_MINE_DEPTH blocks of the surface. With the entrance in the
 		// shelter (3 deep), the stairs now go on down first.
@@ -3422,7 +3422,7 @@ public final class ProjectController {
 			return; // no wooden swords, axes or shovels: they wait for stone
 		if (toolTierOwned(stock, kind) >= want)
 			return;
-		Item tool = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.withDefaultNamespace(TIERS[want - 1] + "_" + kind)).orElse(null);
+		Item tool = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.withDefaultNamespace(TIERS[want - 1] + "_" + kind)).orElse(null);
 		if (tool != null)
 			addDemand(demands, goals, tool, 1, goalLabel);
 	}
@@ -3466,10 +3466,10 @@ public final class ProjectController {
 
 	/** The armor slot an item goes in (from its {@code EQUIPPABLE} component), or null if it isn't body armor. */
 	private static @Nullable EquipmentSlot armorSlot(ItemStack s) {
-		var eq = s.get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
-		if (eq == null)
+		// 1.21.1: no EQUIPPABLE component yet; armor items say their slot themselves
+		if (!(s.getItem() instanceof net.minecraft.world.item.ArmorItem armor))
 			return null;
-		EquipmentSlot slot = eq.slot();
+		EquipmentSlot slot = armor.getEquipmentSlot();
 		return slot == EquipmentSlot.HEAD || slot == EquipmentSlot.CHEST || slot == EquipmentSlot.LEGS || slot == EquipmentSlot.FEET ? slot : null;
 	}
 
@@ -3565,7 +3565,7 @@ public final class ProjectController {
 
 	/** The door to make: of the wood there's most of (oak by default). */
 	private static Item doorItem(Map<Item, Integer> stock) {
-		Item door = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.withDefaultNamespace(mostWood(stock) + "_door")).orElse(Items.OAK_DOOR);
+		Item door = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.withDefaultNamespace(mostWood(stock) + "_door")).orElse(Items.OAK_DOOR);
 		return door == Items.AIR ? Items.OAK_DOOR : door;
 	}
 
@@ -3586,7 +3586,7 @@ public final class ProjectController {
 			String id = BuiltInRegistries.ITEM.getKey(e.getKey()).getPath();
 			if (!id.endsWith("_wool") || e.getValue() <= most)
 				continue;
-			Item bed = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.withDefaultNamespace(id.replace("_wool", "_bed"))).orElse(null);
+			Item bed = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.withDefaultNamespace(id.replace("_wool", "_bed"))).orElse(null);
 			if (bed != null) {
 				best = bed;
 				most = e.getValue();
@@ -3636,7 +3636,7 @@ public final class ProjectController {
 			String wood = id.endsWith("_planks") ? id.substring(0, id.length() - 7) : id.endsWith("_log") && !id.startsWith("stripped_") ? id.substring(0, id.length() - 4) : null;
 			if (wood == null || e.getValue() <= bestN)
 				continue;
-			Item d = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.withDefaultNamespace(wood + "_door")).orElse(null);
+			Item d = BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.withDefaultNamespace(wood + "_door")).orElse(null);
 			if (d != null && d != Items.AIR) {
 				best = wood;
 				bestN = e.getValue();

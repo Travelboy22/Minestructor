@@ -187,7 +187,7 @@ public final class Scaffold {
 	}
 
 	/** The build the tracked positions belong to (placement name and origin), or null. */
-	private static @org.jspecify.annotations.Nullable String trackedKey;
+	private static @org.jetbrains.annotations.Nullable String trackedKey;
 	private static final String FILE_NAME = "scaffold.json";
 
 	/**
@@ -535,7 +535,7 @@ public final class Scaffold {
 	 * of the schematic there (before that, the schematic reads as air and the world as nothing, so dirt can't be told
 	 * from the build). After 30 s of waiting it goes ahead anyway (said in the log), so it can never hang on it.
 	 */
-	public static boolean areaReady(fi.dy.masa.litematica.schematic.placement.@org.jspecify.annotations.Nullable SchematicPlacement p) {
+	public static boolean areaReady(fi.dy.masa.litematica.schematic.placement.@org.jetbrains.annotations.Nullable SchematicPlacement p) {
 		if (p == null)
 			return false;
 		if (areaLoaded(p)) {
@@ -682,7 +682,7 @@ public final class Scaffold {
 	 * Dirt, or grass (climbing dirt grass grew on, left standing by the walls), where the schematic wants
 	 * nothing.
 	 */
-	private static boolean strayCandidate(Level level, @org.jspecify.annotations.Nullable WorldSchematic schematic, BlockPos q) {
+	private static boolean strayCandidate(Level level, @org.jetbrains.annotations.Nullable WorldSchematic schematic, BlockPos q) {
 		BlockState st = level.getBlockState(q);
 		if (!st.is(net.minecraft.world.level.block.Blocks.DIRT) && !st.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK))
 			return false;

@@ -1,7 +1,6 @@
 {
   "pack": {
-    "min_format": 101.1,
-    "max_format": 101.1,
+    "pack_format": 34,
     "description": "Minestructor resources"
   }
 }

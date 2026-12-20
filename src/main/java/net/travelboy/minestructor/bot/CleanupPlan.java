@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.tags.FluidTags;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -273,7 +273,7 @@ final class CleanupPlan {
 	static byte code(Level level, BlockPos p, boolean trackedDirt) {
 		// Below the world's floor counts as solid. It used to read as air (void), so the copied area had a
 		// whole layer of fake "ground" under the bedrock, which the planner could take for the ground around the build.
-		if (p.getY() < level.getMinY())
+		if (p.getY() < level.getMinBuildHeight())
 			return SOLID;
 		if (level.isOutsideBuildHeight(p))
 			return AIR;

@@ -3,12 +3,12 @@ package net.travelboy.minestructor.bot;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -109,7 +109,7 @@ final class SkippedItems {
 		skipped.clear();
 		if (readFile().get(BuildController.buildKey(p)) instanceof com.google.gson.JsonArray a)
 			for (com.google.gson.JsonElement el : a) {
-				Identifier id = Identifier.tryParse(el.getAsString());
+				ResourceLocation id = ResourceLocation.tryParse(el.getAsString());
 				if (id != null)
 					BuiltInRegistries.ITEM.getOptional(id).ifPresent(skipped::add);
 			}
