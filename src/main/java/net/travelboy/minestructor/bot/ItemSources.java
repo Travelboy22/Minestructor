@@ -4,6 +4,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -208,20 +209,20 @@ final class ItemSources {
 	static Set<EntityType<?>> animalsFor(Item i) {
 		Set<EntityType<?>> out = new LinkedHashSet<>();
 		if (i == Items.BEEF || i == Items.LEATHER)
-			out.add(EntityType.COW);
+			out.add(EntityTypes.COW);
 		if (i == Items.PORKCHOP)
-			out.add(EntityType.PIG);
-		if (i == Items.MUTTON || i == Items.WHITE_WOOL)
-			out.add(EntityType.SHEEP);
+			out.add(EntityTypes.PIG);
+		if (i == Items.MUTTON || i == Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE))
+			out.add(EntityTypes.SHEEP);
 		if (i == Items.CHICKEN || i == Items.FEATHER)
-			out.add(EntityType.CHICKEN);
+			out.add(EntityTypes.CHICKEN);
 		if (i == Items.RABBIT || i == Items.RABBIT_HIDE)
-			out.add(EntityType.RABBIT);
+			out.add(EntityTypes.RABBIT);
 		return out;
 	}
 
 	/** Food animals (for keeping the food stock up). */
-	static final Set<EntityType<?>> FOOD_ANIMALS = Set.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT);
+	static final Set<EntityType<?>> FOOD_ANIMALS = Set.of(EntityTypes.COW, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.CHICKEN, EntityTypes.RABBIT);
 
 	/** Raw foods that are better cooked, and what they cook into. */
 	static final Map<Item, Item> COOK = Map.of(Items.BEEF, Items.COOKED_BEEF, Items.PORKCHOP, Items.COOKED_PORKCHOP, Items.MUTTON, Items.COOKED_MUTTON,

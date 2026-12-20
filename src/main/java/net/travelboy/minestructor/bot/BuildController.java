@@ -2852,6 +2852,6 @@ public final class BuildController {
 		if (mc.gui == null)
 			return;
 		MutableComponent line = Component.literal("[Minestructor] ").withStyle(ChatFormatting.GOLD).append(message);
-		mc.gui.getChat().addClientSystemMessage(line);
+		mc.gui.hud.getChat().addClientSystemMessage(line);
 	}
 }

@@ -193,7 +193,7 @@ public final class Freecam {
 	/** The velocity the movement keys ask for (level forward/sideways from the camera's yaw, up/down). */
 	private static Vec3 keysVelocity() {
 		Minecraft mc = Minecraft.getInstance();
-		if ((mc.screen != null && !hiddenScreen()) || !mc.isWindowActive())
+		if ((mc.gui.screen() != null && !hiddenScreen()) || !mc.isWindowActive())
 			return Vec3.ZERO;
 		double f = (held(mc.options.keyUp) ? 1 : 0) - (held(mc.options.keyDown) ? 1 : 0);
 		double r = (held(mc.options.keyRight) ? 1 : 0) - (held(mc.options.keyLeft) ? 1 : 0);
@@ -221,7 +221,7 @@ public final class Freecam {
 	 * opened, or the in-bed chat).
 	 */
 	static boolean hiddenScreen() {
-		Screen sc = Minecraft.getInstance().screen;
+		Screen sc = Minecraft.getInstance().gui.screen();
 		return enabled && (sc instanceof AbstractContainerScreen<?> || sc instanceof InBedChatScreen);
 	}
 
@@ -249,7 +249,7 @@ public final class Freecam {
 		}
 		if (!want && holdingMouse) {
 			holdingMouse = false;
-			if (mc.screen != null) // freecam off (or window lost focus) with the screen still open: give the cursor back
+			if (mc.gui.screen() != null) // freecam off (or window lost focus) with the screen still open: give the cursor back
 				InputConstants.grabOrReleaseMouse(mc.getWindow(), GLFW.GLFW_CURSOR_NORMAL, mc.mouseHandler.xpos(), mc.mouseHandler.ypos());
 			return;
 		}
@@ -300,7 +300,7 @@ public final class Freecam {
 	 * while freecam is on, the keys bound to moving the player fly the camera instead.
 	 */
 	public static boolean swallowsKey(InputConstants.Key key) {
-		if (!enabled || Minecraft.getInstance().screen != null)
+		if (!enabled || Minecraft.getInstance().gui.screen() != null)
 			return false;
 		Minecraft mc = Minecraft.getInstance();
 		for (KeyMapping k : new KeyMapping[]{mc.options.keyUp, mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight, mc.options.keyJump, mc.options.keyShift,
@@ -389,14 +389,14 @@ public final class Freecam {
 
 	/** Clicks on the world do nothing in freecam (no accidental breaking or using). */
 	public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-		if (enabled && Minecraft.getInstance().screen == null)
+		if (enabled && Minecraft.getInstance().gui.screen() == null)
 			event.setCanceled(true);
 	}
 
 	/** Small static banner at the top while freecam is on (no flashing). */
 	public static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!enabled || mc.options.hideGui || mc.player == null)
+		if (!enabled || mc.gui.hud.isHidden() || mc.player == null)
 			return;
 		String text = "Freecam: WASD fly, mouse look, scroll speed (" + (int) speed + "), J back";
 		int w = mc.font.width(text);

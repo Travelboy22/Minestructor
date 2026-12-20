@@ -670,7 +670,7 @@ public final class ProjectController {
 		doneTicks++;
 		if (Guardian.active())
 			return;
-		boolean human = mc.screen == null && !FoodManager.isActive() && doneTicks > 40
+		boolean human = mc.gui.screen() == null && !FoodManager.isActive() && doneTicks > 40
 				&& (mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown()
 						|| mc.options.keyJump.isDown() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown());
 		if (human) {
@@ -836,8 +836,8 @@ public final class ProjectController {
 				player.respawn();
 			return;
 		}
-		if (mc.screen instanceof DeathScreen)
-			mc.setScreen(null); // respawned (a new, living player): close a death screen that stayed open
+		if (mc.gui.screen() instanceof DeathScreen)
+			mc.gui.setScreen(null); // respawned (a new, living player): close a death screen that stayed open
 		if (player.isSpectator() || player.getAbilities().instabuild) {
 			dead = false;
 			pause("Not in survival any more (game mode changed, or hardcore death).");
@@ -876,7 +876,7 @@ public final class ProjectController {
 			Guardian.interruptJobs();
 			return;
 		}
-		if (EAT_DURING.contains(task) && FoodManager.hungry(player) && FoodManager.hasFood(player) && mc.screen == null
+		if (EAT_DURING.contains(task) && FoodManager.hungry(player) && FoodManager.hasFood(player) && mc.gui.screen() == null
 				&& player.containerMenu == player.inventoryMenu) {
 			try {
 				BaritoneAPI.getProvider().getPrimaryBaritone().getPathingBehavior().cancelEverything();
@@ -2074,11 +2074,11 @@ public final class ProjectController {
 			for (Map.Entry<Item, Integer> e : stock.entrySet())
 				if (e.getValue() > 0 && new ItemStack(e.getKey()).is(ItemTags.BEDS))
 					haveBed = true;
-			if (!haveBed && stock.getOrDefault(Items.WHITE_WOOL, 0) >= 3 && stockOf(stock, ItemTags.PLANKS) >= 3) {
+			if (!haveBed && stock.getOrDefault(Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE), 0) >= 3 && stockOf(stock, ItemTags.PLANKS) >= 3) {
 				block("craft:travel_bed", 10); // once; if it doesn't work, go without
 				String g = goal, k = trackKey;
 				Set<Item> items = trackItems;
-				if (runAction(planFor(stock, bestPickTier(player, stock), Items.WHITE_BED, 1), "A bed to take on the expedition", player, stock, false)) {
+				if (runAction(planFor(stock, bestPickTier(player, stock), Items.BED.pick(net.minecraft.world.item.DyeColor.WHITE), 1), "A bed to take on the expedition", player, stock, false)) {
 					// The gather task's attempt isn't judged now (it comes back after the craft).
 					if (k != null)
 						attempts.remove(k);
@@ -3133,7 +3133,7 @@ public final class ProjectController {
 	/** Wears better armor and holds a shield when the inventory has them. Returns true if it did something. */
 	private static boolean equipGear(LocalPlayer player) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.gameMode == null || player.containerMenu != player.inventoryMenu || mc.screen != null)
+		if (mc.gameMode == null || player.containerMenu != player.inventoryMenu || mc.gui.screen() != null)
 			return false;
 		// Whatever is worn now went on fine: forget its tries (a replacement of the same kind may come later).
 		for (EquipmentSlot es : new EquipmentSlot[] { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND })
@@ -3580,7 +3580,7 @@ public final class ProjectController {
 
 	/** The bed to make: the colour of the wool there's most of (3+), else white. */
 	private static Item bedFor(Map<Item, Integer> stock) {
-		Item best = Items.WHITE_BED;
+		Item best = Items.BED.pick(net.minecraft.world.item.DyeColor.WHITE);
 		int most = 2;
 		for (Map.Entry<Item, Integer> e : stock.entrySet()) {
 			String id = BuiltInRegistries.ITEM.getKey(e.getKey()).getPath();

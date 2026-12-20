@@ -125,7 +125,7 @@ public final class MinestructorClient {
 		}
 		// (user, 22:25: "remove the auto startup and autobuild stuff we were using for testing"): AutoResume (
 		// opening the last world, starting the project and saving/quitting on a file in the game folder) is gone.
-		if (mc.player != null && mc.screen == null) {
+		if (mc.player != null && mc.gui.screen() == null) {
 			if (KEY_MENU.consumeClick()) {
 				while (KEY_MENU.consumeClick()) {
 					// one press at a time
@@ -135,7 +135,7 @@ public final class MinestructorClient {
 				} else {
 					if (ChestSelector.isActive())
 						ChestSelector.setActive(ChestSelector.target(), false); // B finishes chest selection
-					mc.setScreen(new BuilderMenuScreen());
+					mc.gui.setScreen(new BuilderMenuScreen());
 				}
 			}
 			while (KEY_MOUSE.consumeClick())

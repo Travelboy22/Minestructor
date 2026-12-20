@@ -17,7 +17,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
  * on by itself.
  *
  * <h2>Caveat</h2>
- * {@code mc.screen != null} is also true while the bot's OWN container screen is open, so callers
+ * {@code mc.gui.screen() != null} is also true while the bot's OWN container screen is open, so callers
  * only use this check before opening a container, never while one of their own is open.
  */
 public final class UserActivity {
@@ -29,12 +29,12 @@ public final class UserActivity {
 	 * meaningful when the bot itself has no container open.
 	 */
 	public static boolean screenOpen() {
-		return Minecraft.getInstance().screen != null;
+		return Minecraft.getInstance().gui.screen() != null;
 	}
 
 	/** True when the open screen is the chat box, so the status line can say "finish typing". */
 	public static boolean typing() {
-		return Minecraft.getInstance().screen instanceof ChatScreen;
+		return Minecraft.getInstance().gui.screen() instanceof ChatScreen;
 	}
 
 	/** Status text for the sidebar while a job is paused waiting for the player's screen to close. */

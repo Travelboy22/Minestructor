@@ -199,7 +199,7 @@ public final class OutdoorScreen extends Screen {
 				status = error;
 				rebuildWidgets();
 			} else
-				minecraft.setScreen(null);
+				minecraft.gui.setScreen(null);
 		}).bounds(x0, by, bw, 20).build();
 		start.active = !SurvivalController.isRunning() && !BuildController.isRunning() && !ProjectController.isRunning();
 		addRenderableWidget(start);
@@ -242,7 +242,7 @@ public final class OutdoorScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	// ------------------------------------------------------------------ drawing

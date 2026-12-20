@@ -416,7 +416,7 @@ public final class BuilderMenuScreen extends Screen {
 		// (user, 24 Oct 21:40: "when the player clicks a button under the placements menu, it generates a random home")
 		Button house = Button.builder(Component.literal("Random house"), btn -> {
 			if (minecraft.player != null)
-				minecraft.setScreen(new HouseGenScreen(this)); // The medieval designer, behind a loading bar
+				minecraft.gui.setScreen(new HouseGenScreen(this)); // The medieval designer, behind a loading bar
 		}).bounds(colL, vy(194), colLW, bh()).tooltip(Tooltip.create(Component.literal(
 				"Designs a medieval house (stone footings, timber frame and plaster, steep roofs with dormers, wings and lean-tos, a chimney, shutters and window boxes, furnished rooms), saves it in schematics/minestructor and places it right in front of you, door facing you. It's selected, ready to build.")))
 				.build();
@@ -509,7 +509,7 @@ public final class BuilderMenuScreen extends Screen {
 		}).bounds(bottomX(1), bottomY(), bottomW(), 20).build();
 		stop.active = BuildController.state() != BuildController.State.IDLE;
 		addRenderableWidget(stop);
-		addRenderableWidget(Button.builder(Component.literal("Materials"), btn -> minecraft.setScreen(new MaterialsScreen(this))).bounds(bottomX(2), bottomY(), bottomW(), 20)
+		addRenderableWidget(Button.builder(Component.literal("Materials"), btn -> minecraft.gui.setScreen(new MaterialsScreen(this))).bounds(bottomX(2), bottomY(), bottomW(), 20)
 				.build());
 		addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose()).bounds(bottomX(3), bottomY(), bottomW(), 20).build());
 	}
@@ -545,7 +545,7 @@ public final class BuilderMenuScreen extends Screen {
 				"ON: the green outline of the base stays visible in the world all the time.\nOFF: it only shows while this tab is open or a survival task is running."))).build();
 		showBounds.active = bounds;
 		addRenderableWidget(showBounds);
-		Button editBounds = Button.builder(Component.literal("Edit…"), btn -> minecraft.setScreen(new BaseBoundsScreen(this))).bounds(colL + halfL + 4, vy(85), halfL, bh())
+		Button editBounds = Button.builder(Component.literal("Edit…"), btn -> minecraft.gui.setScreen(new BaseBoundsScreen(this))).bounds(colL + halfL + 4, vy(85), halfL, bh())
 				.tooltip(Tooltip.create(Component.literal("Type the X, Y and Z of each corner (fine adjustments after marking them by walking)."))).build();
 		editBounds.active = bounds;
 		addRenderableWidget(editBounds);
@@ -590,7 +590,7 @@ public final class BuilderMenuScreen extends Screen {
 		}).bounds(colL, vy(166), half, bh()).build();
 		forget.active = BaseData.chestCount() > 0 && !SurvivalController.isRunning();
 		addRenderableWidget(forget);
-		addRenderableWidget(Button.builder(Component.literal("Base inventory"), btn -> minecraft.setScreen(new BaseInventoryScreen(this)))
+		addRenderableWidget(Button.builder(Component.literal("Base inventory"), btn -> minecraft.gui.setScreen(new BaseInventoryScreen(this)))
 				.bounds(colL + half + 4, vy(166), wL - half - 4, bh()).build());
 		Button check = Button.builder(Component.literal(BaseData.unscannedCount() > 0 ? "Check new chests (" + BaseData.unscannedCount() + ")" : "Check all chests again"), btn -> {
 			SurvivalController.checkBaseChests(BaseData.unscannedCount() > 0);
@@ -670,7 +670,7 @@ public final class BuilderMenuScreen extends Screen {
 		stop.active = SurvivalController.isRunning();
 		addRenderableWidget(stop);
 		addRenderableWidget(Button.builder(Component.literal(ProjectController.showSidebar() ? "Project (" + ProjectController.state().label.toLowerCase() + ")…" : "Project mode…"),
-				btn -> minecraft.setScreen(new ProjectScreen(this))).bounds(bottomX(1), bottomY(), bottomW() * 2 + 6, 20).tooltip(Tooltip.create(Component.literal(
+				btn -> minecraft.gui.setScreen(new ProjectScreen(this))).bounds(bottomX(1), bottomY(), bottomW() * 2 + 6, 20).tooltip(Tooltip.create(Component.literal(
 						"Project mode: pick a schematic, set the base, and the bot plays survival by itself until it's built: gathering, farming, smelting, crafting tools and armor, lighting the base, defending itself."))).build());
 		addRenderableWidget(Button.builder(Component.literal("Close"), btn -> onClose()).bounds(bottomX(3), bottomY(), bottomW(), 20).build());
 	}
@@ -684,25 +684,25 @@ public final class BuilderMenuScreen extends Screen {
 		int halfR = (colW - 4) / 2;
 		boolean free = !SurvivalController.isRunning() && !BuildController.isRunning() && !ProjectController.isRunning();
 
-		addRenderableWidget(Button.builder(Component.literal("Chop trees…"), btn -> minecraft.setScreen(new OutdoorScreen(this, OutdoorJob.Kind.TREES)))
+		addRenderableWidget(Button.builder(Component.literal("Chop trees…"), btn -> minecraft.gui.setScreen(new OutdoorScreen(this, OutdoorJob.Kind.TREES)))
 				.bounds(colL, vy(42), wL, bh()).tooltip(Tooltip.create(Component.literal(
 						"Chop down a tree farm or a forest around you: whole trunks, logs, saplings and apples picked up, saplings planted back, the wood taken to the base chests. Until you stop it, or a set amount.")))
 				.build());
-		addRenderableWidget(Button.builder(Component.literal("Mine…"), btn -> minecraft.setScreen(new MineScreen(this))).bounds(colL, vy(63), wL, bh())
+		addRenderableWidget(Button.builder(Component.literal("Mine…"), btn -> minecraft.gui.setScreen(new MineScreen(this))).bounds(colL, vy(63), wL, bh())
 				.tooltip(Tooltip.create(Component.literal(
 						"Set where your mine starts and what to look for; the bot gets supplies from the base chests, digs down and strip-mines or tunnels, then brings it all home (once, or trip after trip).")))
 				.build());
-		addRenderableWidget(Button.builder(Component.literal("Gather…"), btn -> minecraft.setScreen(new OutdoorScreen(this, OutdoorJob.Kind.GATHER)))
+		addRenderableWidget(Button.builder(Component.literal("Gather…"), btn -> minecraft.gui.setScreen(new OutdoorScreen(this, OutdoorJob.Kind.GATHER)))
 				.bounds(colL, vy(84), wL, bh()).tooltip(Tooltip.create(Component.literal(
 						"Collect sand, gravel, flint, clay, dirt, pumpkins, sugar cane and the like from the surface around you.")))
 				.build());
 
-		addRenderableWidget(Button.builder(Component.literal("Farm…"), btn -> minecraft.setScreen(new FarmScreen(this))).bounds(colL, vy(124), wL, bh())
+		addRenderableWidget(Button.builder(Component.literal("Farm…"), btn -> minecraft.gui.setScreen(new FarmScreen(this))).bounds(colL, vy(124), wL, bh())
 				.tooltip(Tooltip.create(Component.literal(
 						"Find or mark your farms, then harvest what's ripe, replant the same crop in every spot, and put the harvest in the base chests (once, or every few minutes).")))
 				.build());
 		// (user, 24 Oct 20:18: "the hunt button needs a COMPLETE revamp into the husbandry button")
-		addRenderableWidget(Button.builder(Component.literal("Husbandry…"), btn -> minecraft.setScreen(new HusbandryScreen(this)))
+		addRenderableWidget(Button.builder(Component.literal("Husbandry…"), btn -> minecraft.gui.setScreen(new HusbandryScreen(this)))
 				.bounds(colL, vy(145), wL, bh()).tooltip(Tooltip.create(Component.literal(
 						"Look after the animals in your pens by your rules: breed them up to a number, cull the extras for meat (never below a number you set), shear sheep, milk cows, pick up eggs, close the gates behind it. Wild animals only if you allow it.")))
 				.build());
@@ -737,11 +737,11 @@ public final class BuilderMenuScreen extends Screen {
 		huntMobs.active = free;
 		addRenderableWidget(huntMobs);
 
-		Button smelt = Button.builder(Component.literal("Smelt…"), btn -> minecraft.setScreen(new SmeltScreen(this))).bounds(colR, vy(42), halfR, bh()).tooltip(
+		Button smelt = Button.builder(Component.literal("Smelt…"), btn -> minecraft.gui.setScreen(new SmeltScreen(this))).bounds(colR, vy(42), halfR, bh()).tooltip(
 				Tooltip.create(Component.literal("Smelt ores, food, sand and more with your furnaces, using items and fuel from the base chests."))).build();
 		smelt.active = BaseData.stationCount() > 0;
 		addRenderableWidget(smelt);
-		addRenderableWidget(Button.builder(Component.literal("Craft…"), btn -> minecraft.setScreen(new CraftScreen(this)))
+		addRenderableWidget(Button.builder(Component.literal("Craft…"), btn -> minecraft.gui.setScreen(new CraftScreen(this)))
 				.bounds(colR + halfR + 4, vy(42), colW - halfR - 4, bh()).tooltip(Tooltip.create(Component.literal(
 						"Craft anything in your recipe book from what's in the base chests, including the steps in between (logs → planks → sticks)."))).build());
 

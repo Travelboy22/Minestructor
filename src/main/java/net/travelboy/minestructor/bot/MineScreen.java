@@ -187,7 +187,7 @@ public final class MineScreen extends Screen {
 			if (error != null)
 				status = error;
 			else
-				minecraft.setScreen(null);
+				minecraft.gui.setScreen(null);
 		}).bounds(x0, by, bw, 20).build();
 		start.active = !BotConfig.noMining && BaseData.mineStart() != null && !SurvivalController.isRunning() && !BuildController.isRunning();
 		addRenderableWidget(start);
@@ -219,7 +219,7 @@ public final class MineScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

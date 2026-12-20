@@ -400,7 +400,7 @@ public final class Guardian {
 
 	/** True for a phantom. */
 	static boolean phantom(Mob m) {
-		return m.getType() == net.minecraft.world.entity.EntityType.PHANTOM;
+		return m.getType() == net.minecraft.world.entity.EntityTypes.PHANTOM;
 	}
 
 	/** A phantom diving at us: moving down and toward the player. */
@@ -1317,10 +1317,10 @@ public final class Guardian {
 	}
 
 	/** Projectiles that hurt: arrows, tridents, fireballs, wither skulls, llama spit, shulker bullets. */
-	private static final Set<net.minecraft.world.entity.EntityType<?>> PROJECTILES = Set.of(net.minecraft.world.entity.EntityType.ARROW,
-			net.minecraft.world.entity.EntityType.SPECTRAL_ARROW, net.minecraft.world.entity.EntityType.TRIDENT, net.minecraft.world.entity.EntityType.FIREBALL,
-			net.minecraft.world.entity.EntityType.SMALL_FIREBALL, net.minecraft.world.entity.EntityType.WITHER_SKULL, net.minecraft.world.entity.EntityType.LLAMA_SPIT,
-			net.minecraft.world.entity.EntityType.SHULKER_BULLET);
+	private static final Set<net.minecraft.world.entity.EntityType<?>> PROJECTILES = Set.of(net.minecraft.world.entity.EntityTypes.ARROW,
+			net.minecraft.world.entity.EntityTypes.SPECTRAL_ARROW, net.minecraft.world.entity.EntityTypes.TRIDENT, net.minecraft.world.entity.EntityTypes.FIREBALL,
+			net.minecraft.world.entity.EntityTypes.SMALL_FIREBALL, net.minecraft.world.entity.EntityTypes.WITHER_SKULL, net.minecraft.world.entity.EntityTypes.LLAMA_SPIT,
+			net.minecraft.world.entity.EntityTypes.SHULKER_BULLET);
 
 	/**
 	 * Ticks until the soonest projectile flying at us arrives (-1: none): its straight line passes within 1.4 blocks of our

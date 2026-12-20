@@ -200,12 +200,12 @@ public final class CraftScreen extends Screen {
 			status = error;
 			return;
 		}
-		minecraft.setScreen(null);
+		minecraft.gui.setScreen(null);
 	}
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

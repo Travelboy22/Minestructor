@@ -57,7 +57,7 @@ public final class HusbandryScreen extends Screen {
 
 	private static Item icon(String kind) {
 		return switch (kind) {
-			case "sheep" -> Items.WHITE_WOOL;
+			case "sheep" -> Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE);
 			case "cow" -> Items.LEATHER;
 			case "pig" -> Items.PORKCHOP;
 			case "chicken" -> Items.EGG;
@@ -93,7 +93,7 @@ public final class HusbandryScreen extends Screen {
 		addRenderableWidget(Button.builder(Component.literal("Mark a pen"), b -> {
 			BaseMarker.start(BaseMarker.Target.PEN);
 			onClose();
-			minecraft.setScreen(null);
+			minecraft.gui.setScreen(null);
 		}).bounds(x1, y, bw, btnH).tooltip(Tooltip.create(Component.literal("Walk to one corner of the pen and press B, then the opposite corner and press B."))).build());
 		Button forget = Button.builder(Component.literal("Forget pens"), b -> {
 			BaseData.clearPens();
@@ -173,7 +173,7 @@ public final class HusbandryScreen extends Screen {
 				status = err;
 				rebuildWidgets();
 			} else
-				minecraft.setScreen(null);
+				minecraft.gui.setScreen(null);
 		}).bounds(x0, by, bw, 20).build();
 		start.active = !SurvivalController.isRunning() && !BuildController.isRunning() && !ProjectController.isRunning();
 		addRenderableWidget(start);
@@ -191,7 +191,7 @@ public final class HusbandryScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

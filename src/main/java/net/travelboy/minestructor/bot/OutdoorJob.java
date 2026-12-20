@@ -9,6 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -188,12 +189,12 @@ final class OutdoorJob {
 	/** Food animals: "all" or one of cow, pig, sheep, chicken, rabbit. */
 	static Set<EntityType<?>> animalsFor(String what) {
 		return switch (what) {
-			case "cow" -> Set.of(EntityType.COW);
-			case "pig" -> Set.of(EntityType.PIG);
-			case "sheep" -> Set.of(EntityType.SHEEP);
-			case "chicken" -> Set.of(EntityType.CHICKEN);
-			case "rabbit" -> Set.of(EntityType.RABBIT);
-			default -> Set.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT);
+			case "cow" -> Set.of(EntityTypes.COW);
+			case "pig" -> Set.of(EntityTypes.PIG);
+			case "sheep" -> Set.of(EntityTypes.SHEEP);
+			case "chicken" -> Set.of(EntityTypes.CHICKEN);
+			case "rabbit" -> Set.of(EntityTypes.RABBIT);
+			default -> Set.of(EntityTypes.COW, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.CHICKEN, EntityTypes.RABBIT);
 		};
 	}
 
@@ -201,7 +202,7 @@ final class OutdoorJob {
 	private static final Set<Item> RAW_MEAT = Set.of(Items.BEEF, Items.PORKCHOP, Items.MUTTON, Items.CHICKEN, Items.RABBIT);
 	/** Everything a food animal drops. */
 	private static final Set<Item> ANIMAL_DROPS = Set.of(Items.BEEF, Items.PORKCHOP, Items.MUTTON, Items.CHICKEN, Items.RABBIT, Items.LEATHER, Items.FEATHER,
-			Items.RABBIT_HIDE, Items.RABBIT_FOOT, Items.WHITE_WOOL, Items.COOKED_BEEF, Items.COOKED_PORKCHOP, Items.COOKED_MUTTON, Items.COOKED_CHICKEN,
+			Items.RABBIT_HIDE, Items.RABBIT_FOOT, Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE), Items.COOKED_BEEF, Items.COOKED_PORKCHOP, Items.COOKED_MUTTON, Items.COOKED_CHICKEN,
 			Items.COOKED_RABBIT, Items.EGG);
 
 	// ------------------------------------------------------------------ start / stop

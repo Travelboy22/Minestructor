@@ -721,8 +721,8 @@ final class ExpeditionJob {
 	private static void surveyEntities(Level level, LocalPlayer player) {
 		AABB box = player.getBoundingBox().inflate(48, 24, 48);
 		for (net.minecraft.world.entity.Entity e : level.getEntities((net.minecraft.world.entity.Entity) null, box,
-				x -> x.isAlive() && (ItemSources.FOOD_ANIMALS.contains(x.getType()) || x.getType() == net.minecraft.world.entity.EntityType.VILLAGER))) {
-			if (e.getType() == net.minecraft.world.entity.EntityType.VILLAGER) {
+				x -> x.isAlive() && (ItemSources.FOOD_ANIMALS.contains(x.getType()) || x.getType() == net.minecraft.world.entity.EntityTypes.VILLAGER))) {
+			if (e.getType() == net.minecraft.world.entity.EntityTypes.VILLAGER) {
 				if (Atlas.rememberQuiet("village", e.blockPosition(), 96)) {
 					newVillages++;
 					newPlaces++;

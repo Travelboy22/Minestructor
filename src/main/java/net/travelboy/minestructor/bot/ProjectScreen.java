@@ -104,7 +104,7 @@ public final class ProjectScreen extends Screen {
 				() -> BotConfig.projBuild = BotConfig.projBuild.equals("all") ? "ready" : "all"));
 		addRenderableWidget(Button.builder(Component.literal("More options…"), b -> {
 			BuilderMenuScreen.selectTab(BuilderMenuScreen.Tab.OPTIONS);
-			minecraft.setScreen(new BuilderMenuScreen());
+			minecraft.gui.setScreen(new BuilderMenuScreen());
 		}).bounds(x1, y2, bw * 2 + 4, 20).tooltip(Tooltip.create(Component.literal("Every project setting (hunting, diamond tools, search range, food stock, respawn...) is in the Options tab, \"Project mode\" section."))).build());
 
 		// --- Bottom row ---
@@ -129,7 +129,7 @@ public final class ProjectScreen extends Screen {
 				status = err;
 				rebuildWidgets();
 			} else {
-				minecraft.setScreen(null); // get out of the way so you can watch
+				minecraft.gui.setScreen(null); // get out of the way so you can watch
 			}
 		}).bounds(left + 10, by, sw, 20).tooltip(Tooltip.create(Component.literal(
 				"Start: the bot plays survival on its own until the schematic is built. It never starts by itself; N stops it any time.\nResume: carry on with the saved project (progress is kept)."))).build();
@@ -176,7 +176,7 @@ public final class ProjectScreen extends Screen {
 	/** Back to the menu this screen was opened from. */
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

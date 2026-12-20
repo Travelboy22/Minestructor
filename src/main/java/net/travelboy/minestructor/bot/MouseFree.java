@@ -79,7 +79,7 @@ public final class MouseFree {
 		free = false;
 		Minecraft mc = Minecraft.getInstance();
 		mc.options.pauseOnLostFocus = savedPauseOnLostFocus;
-		if (mc.screen == null && mc.player != null)
+		if (mc.gui.screen() == null && mc.player != null)
 			mc.mouseHandler.grabMouse();
 	}
 
@@ -92,7 +92,7 @@ public final class MouseFree {
 			off();
 			return;
 		}
-		if (mc.screen == null && mc.mouseHandler.isMouseGrabbed())
+		if (mc.gui.screen() == null && mc.mouseHandler.isMouseGrabbed())
 			mc.mouseHandler.releaseMouse();
 	}
 
@@ -102,14 +102,14 @@ public final class MouseFree {
 	 * player opens) still get their clicks.
 	 */
 	public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-		if (free && Minecraft.getInstance().screen == null)
+		if (free && Minecraft.getInstance().gui.screen() == null)
 			event.setCanceled(true);
 	}
 
 	/** HUD banner while free (static text, top centre). */
 	public static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!free || mc.options.hideGui || mc.player == null)
+		if (!free || mc.gui.hud.isHidden() || mc.player == null)
 			return;
 		String text = "Mouse free: press K to take it back";
 		int w = mc.font.width(text);

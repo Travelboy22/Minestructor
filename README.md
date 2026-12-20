@@ -1,6 +1,6 @@
 # Minestructor
 
-A client-only NeoForge mod for Minecraft 26.1.2 that turns your own character into a builder bot. Pick a Litematica schematic, press Start, and Minestructor takes over your player: it gathers the materials, crafts and smelts what it needs, places every block legitimately, cleans up its scaffolding, and keeps itself fed and safe while it works. It can also chop trees, mine, farm, look after your animals and fight off mobs on its own.
+A client-only NeoForge mod for Minecraft 26.2 that turns your own character into a builder bot. Pick a Litematica schematic, press Start, and Minestructor takes over your player: it gathers the materials, crafts and smelts what it needs, places every block legitimately, cleans up its scaffolding, and keeps itself fed and safe while it works. It can also chop trees, mine, farm, look after your animals and fight off mobs on its own.
 
 Everything is done the way a player would do it. Blocks are placed by looking at a visible face and clicking, within vanilla reach, from places a player could actually stand. Nothing is spawned in and nothing is teleported. The camera always turns smoothly and eased; nothing on screen flashes.
 
@@ -10,11 +10,11 @@ Everything is done the way a player would do it. Blocks are placed by looking at
 
 | Mod | Version | What it's for |
 | --- | --- | --- |
-| Minecraft | 26.1.2 | |
-| NeoForge | 26.1.2.130 or newer | Mod loader |
-| [Baritone API for NeoForge](https://github.com/cabaletta/baritone/releases/tag/v1.18.0) | 1.18.0 (`baritone-api-neoforge-1.18.0.jar`) | Pathfinding: how the bot walks, climbs and digs |
-| [Forgematica](https://modrinth.com/mod/forgematica) | 0.5.1+mc26.1.2 | The NeoForge port of Litematica: schematics and placements |
-| [MaFgLib](https://modrinth.com/mod/mafglib) | 0.5.6+mc26.1.2 | Library that Forgematica needs |
+| Minecraft | 26.2 | |
+| NeoForge | 26.2.0.95 or newer | Mod loader |
+| [Baritone API for NeoForge](https://github.com/cabaletta/baritone/releases/tag/v1.19.0) | 1.19.0 (`baritone-api-neoforge-1.19.0.jar`) | Pathfinding: how the bot walks, climbs and digs |
+| [Forgematica](https://modrinth.com/mod/forgematica) | 0.5.0+mc26.2 (beta) | The NeoForge port of Litematica: schematics and placements |
+| [MaFgLib](https://modrinth.com/mod/mafglib) | 0.5.6+mc26.2 | Library that Forgematica needs |
 | [Foxified Class Tweaker](https://modrinth.com/mod/foxifiedclasstweaker) | 0.1.2 | Library that MaFgLib needs |
 
 Use the API build of Baritone (the file with `api` in its name). Minestructor is client-only: servers don't need it. Using it on a multiplayer server may break that server's rules about automation, so check them first.
@@ -187,9 +187,11 @@ Then, on the final version (15 Dec 2026), with every problem found fixed and rec
 - gathering 16 dirt; Hunt hostile mobs (6 kills, one line per hunt instead of two per mob).
 Not checked: project mode, and scaffolding cleanup of a big build.
 
+26.2 port (19 Dec 2026), checked in a dev client on NeoForge 26.2.0.95: loading, the menus, Random house and a creative build (80 blocks in 2.5 minutes, then stopped), Fight for me (2 husks), base chests, and husbandry rounds in a fenced pen (breeding, shearing, the gate shut, no animals out). Everything else is the same code as 26.1.2 with Minecraft 26.2's renamed screen, entity and item names.
+
 ## Known limitations
 
-- Use MaFgLib 0.5.6. With MaFgLib 0.5.7 the game crashes when a second world is opened in the same session (Minecraft's terrain renderer stops drawing, then "Sampler for Sampler0 has been closed"); 0.5.6 and 0.5.5 work. Found in testing on 14 Dec 2026 with NeoForge 26.1.2.130 and Forgematica 0.5.1.
+- Forgematica for 26.2 is a beta (0.5.0+mc26.2). NeoForge 26.2 shows a warning screen at start-up because Forgematica, its bundled Litematica and conditional_mixin use an outdated `logoFile` setting; it is harmless, press "Proceed to main menu".
 - Project mode can't obtain Nether or End blocks, mob-only loot (string, gunpowder, slime balls), fish, or anything needing silk touch or shears. These are listed as "needs you".
 - Locked recipes are crafted by hand in the grid, which servers with `doLimitedCrafting` refuse.
 - Gathering and hunting only see loaded chunks within the search range of the base.
@@ -201,13 +203,13 @@ Not checked: project mode, and scaffolding cleanup of a big build.
 ./gradlew build
 ```
 
-Needs JDK 25 (Gradle downloads one if none is installed). The jar is `build/libs/minestructor-<version>+26.1.2.jar`. `./gradlew runClient` starts a dev client with Baritone, Forgematica, MaFgLib and Foxified Class Tweaker loaded. Forgematica, MaFgLib and Foxified Class Tweaker come from Modrinth's Maven; the Baritone API jar is in `libs/` (it is not on a Maven).
+Needs JDK 25 (Gradle downloads one if none is installed). The jar is `build/libs/minestructor-<version>+26.2.jar`. `./gradlew runClient` starts a dev client with Baritone, Forgematica, MaFgLib and Foxified Class Tweaker loaded. Forgematica, MaFgLib and Foxified Class Tweaker come from Modrinth's Maven; the Baritone API jar is in `libs/` (it is not on a Maven).
 
 Code layout: `net.travelboy.minestructor.MinestructorMod` is the entry point; everything else is in `net.travelboy.minestructor.bot`, starting at `MinestructorClient` (key bindings, HUD and the per-tick loop). Every class starts with a comment on what it does, how and why; `docs/ARCHITECTURE.md` explains the whole design and how to port it. The offline planner tests are in `tools/planner-tests`. Six client mixins live in `net.travelboy.minestructor.mixin`.
 
 ## Branches
 
-One branch per Minecraft version. `26.1.2` is the only one so far.
+One branch per Minecraft version: `26.1.2` and `26.2`. There is no 26.3 build yet because Forgematica has no 26.3 version.
 
 ## Links
 

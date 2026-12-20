@@ -652,7 +652,7 @@ public final class Scaffold {
 	/** Rock and loose ground that natural dirt lies on (never placed as climbing scaffolding). */
 	private static boolean naturalRock(BlockState s) {
 		return s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || s.is(net.minecraft.tags.BlockTags.SAND) || s.is(net.minecraft.world.level.block.Blocks.GRAVEL)
-				|| s.is(net.minecraft.world.level.block.Blocks.CLAY) || s.is(net.minecraft.tags.BlockTags.COAL_ORES) || s.is(net.minecraft.tags.BlockTags.IRON_ORES)
+				|| s.is(net.minecraft.world.level.block.Blocks.CLAY) || s.is(net.minecraft.tags.BlockItemTags.COAL_ORES.block()) || s.is(net.minecraft.tags.BlockTags.IRON_ORES)
 				|| s.is(net.minecraft.tags.BlockTags.COPPER_ORES) || s.is(net.minecraft.world.level.block.Blocks.SANDSTONE) || s.is(net.minecraft.world.level.block.Blocks.TERRACOTTA)
 				|| s.is(net.minecraft.world.level.block.Blocks.BEDROCK);
 	}

@@ -132,7 +132,7 @@ public final class ToolManager {
 	 */
 	static void swapInWhileBreaking(LocalPlayer p) {
 		Minecraft mc = Minecraft.getInstance();
-		net.minecraft.core.BlockPos pos = mc.gameMode == null || mc.level == null || mc.screen != null || p.getAbilities().instabuild || !mc.gameMode.isDestroying()
+		net.minecraft.core.BlockPos pos = mc.gameMode == null || mc.level == null || mc.gui.screen() != null || p.getAbilities().instabuild || !mc.gameMode.isDestroying()
 				? null : destroyPos(mc);
 		if (pos == null) {
 			lastSwapFor = null;

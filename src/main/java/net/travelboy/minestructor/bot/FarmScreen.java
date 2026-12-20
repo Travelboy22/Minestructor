@@ -108,7 +108,7 @@ public final class FarmScreen extends Screen {
 		addRenderableWidget(find);
 		addRenderableWidget(Button.builder(Component.literal("Mark a farm"), b -> {
 			BaseMarker.start(BaseMarker.Target.FARM);
-			minecraft.setScreen(null);
+			minecraft.gui.setScreen(null);
 		}).bounds(left + 14 + bw, y, bw, 20).tooltip(Tooltip.create(Component.literal(
 				"Walk to one corner of the farm and press B, then to the opposite corner and press B again. Works anywhere, inside the base or not."))).build());
 		Button forget = Button.builder(Component.literal("Forget all farms"), b -> {
@@ -163,7 +163,7 @@ public final class FarmScreen extends Screen {
 			if (error != null)
 				status = error;
 			else
-				minecraft.setScreen(null);
+				minecraft.gui.setScreen(null);
 		}).bounds(left + 10, by, bw, 20).build();
 		start.active = !BotConfig.noFarming && !chosen().isEmpty() && !SurvivalController.isRunning() && !BuildController.isRunning();
 		addRenderableWidget(start);
@@ -172,7 +172,7 @@ public final class FarmScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

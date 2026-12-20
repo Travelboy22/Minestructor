@@ -498,7 +498,7 @@ final class RecipeBank {
 		fallback("bread", 1, new String[] { "HHH" }, k);
 		// A white bed needs WHITE wool (other colours make other beds, and the grid would show those).
 		Map<Character, List<Item>> bed = new HashMap<>(k);
-		bed.put('W', List.of(Items.WHITE_WOOL));
+		bed.put('W', List.of(Items.WOOL.pick(net.minecraft.world.item.DyeColor.WHITE)));
 		fallback("white_bed", 1, new String[] { "WWW", "PPP" }, bed);
 		fallback("shield", 1, new String[] { "PIP", "PPP", " P " }, k);
 		fallback("ladder", 3, new String[] { "S S", "SSS", "S S" }, k);

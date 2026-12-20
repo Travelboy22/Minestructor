@@ -115,19 +115,19 @@ public final class BaseMarker {
 		if (target == Target.PEN) {
 			BaseData.Farm f = BaseData.addPen(a, here);
 			BuildController.say(Component.literal(f.name() + " added: " + f.sizeX() + " × " + f.sizeZ() + ".").withStyle(ChatFormatting.GREEN));
-			mc.setScreen(new HusbandryScreen(new BuilderMenuScreen()));
+			mc.gui.setScreen(new HusbandryScreen(new BuilderMenuScreen()));
 			return;
 		}
 		if (target == Target.FARM) {
 			BaseData.Farm f = BaseData.addFarm(a, here);
 			BuildController.say(Component.literal(f.name() + " added: " + f.sizeX() + " × " + f.sizeZ() + ".").withStyle(ChatFormatting.GREEN));
-			mc.setScreen(new FarmScreen(new BuilderMenuScreen()));
+			mc.gui.setScreen(new FarmScreen(new BuilderMenuScreen()));
 			return;
 		}
 		if (a.getX() == here.getX() || a.getZ() == here.getZ()) {
 			BuildController.say(Component.literal("Those two corners are in a line, not opposite corners of an area. Try \"Set bounds of base\" again.")
 					.withStyle(ChatFormatting.YELLOW));
-			mc.setScreen(new BuilderMenuScreen());
+			mc.gui.setScreen(new BuilderMenuScreen());
 			return;
 		}
 		int dropped = BaseData.setBounds(a, here);
@@ -135,7 +135,7 @@ public final class BaseMarker {
 		if (dropped > 0)
 			BuildController.say(Component.literal(dropped + " base chest" + (dropped == 1 ? "/workstation was" : "s/workstations were") + " outside the new area and "
 					+ (dropped == 1 ? "was" : "were") + " removed from the list.").withStyle(ChatFormatting.GRAY));
-		mc.setScreen(new BuilderMenuScreen());
+		mc.gui.setScreen(new BuilderMenuScreen());
 	}
 
 	/** Called every client tick (inside the gizmo collection). */
@@ -149,7 +149,7 @@ public final class BaseMarker {
 			return;
 		}
 		// The Project screen counts as the survival tab here: its checklist is about the base.
-		boolean menuSurvival = mc.screen instanceof BuilderMenuScreen && (BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.PROJECT || BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.SURVIVAL) || mc.screen instanceof ProjectScreen;
+		boolean menuSurvival = mc.gui.screen() instanceof BuilderMenuScreen && (BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.PROJECT || BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.SURVIVAL) || mc.gui.screen() instanceof ProjectScreen;
 		try {
 			if (active) {
 				BlockPos here = p.blockPosition();
@@ -159,16 +159,16 @@ public final class BaseMarker {
 			if (BaseData.hasBounds() && (BotConfig.showBaseBounds || menuSurvival || ChestSelector.isActive(ChestSelector.Target.BASE)
 					|| ChestSelector.isActive(ChestSelector.Target.STATIONS) || SurvivalController.isRunning()))
 				Gizmos.cuboid(box(BaseData.corner1(), BaseData.corner2()), GizmoStyle.stroke(GREEN, 2.0f));
-			boolean farmsShown = mc.screen instanceof FarmScreen || menuSurvival || SurvivalController.state() == SurvivalController.State.FARMING;
+			boolean farmsShown = mc.gui.screen() instanceof FarmScreen || menuSurvival || SurvivalController.state() == SurvivalController.State.FARMING;
 			if (farmsShown)
 				for (BaseData.Farm f : BaseData.farms())
 					Gizmos.cuboid(f.box().inflate(0.02), GizmoStyle.stroke(FARM_GREEN, 2.0f));
-			boolean pensShown = mc.screen instanceof HusbandryScreen || menuSurvival || SurvivalController.state() == SurvivalController.State.HUSBANDRY;
+			boolean pensShown = mc.gui.screen() instanceof HusbandryScreen || menuSurvival || SurvivalController.state() == SurvivalController.State.HUSBANDRY;
 			if (pensShown)
 				for (BaseData.Farm f : BaseData.pens())
 					Gizmos.cuboid(f.box().inflate(0.02), GizmoStyle.stroke(PEN_BROWN, 2.0f));
 			BlockPos mine = BaseData.mineStart();
-			boolean mineShown = mc.screen instanceof MineScreen || menuSurvival || SurvivalController.state() == SurvivalController.State.MINING;
+			boolean mineShown = mc.gui.screen() instanceof MineScreen || menuSurvival || SurvivalController.state() == SurvivalController.State.MINING;
 			if (mine != null && mineShown)
 				Gizmos.cuboid(new AABB(mine.getX(), mine.getY(), mine.getZ(), mine.getX() + 1, mine.getY() + 2, mine.getZ() + 1).inflate(0.02), GizmoStyle.stroke(CYAN, 2.5f));
 		} catch (IllegalStateException ignored) {
@@ -191,7 +191,7 @@ public final class BaseMarker {
 	/** HUD layer: the marking banner with live size. */
 	public static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!active || mc.options.hideGui || mc.player == null)
+		if (!active || mc.gui.hud.isHidden() || mc.player == null)
 			return;
 		String what = target == Target.FARM ? "farm" : target == Target.PEN ? "pen" : "base";
 		String line1, line2;

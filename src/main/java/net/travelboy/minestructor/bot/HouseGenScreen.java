@@ -44,7 +44,7 @@ public final class HouseGenScreen extends Screen {
 	protected void init() {
 		addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> {
 			cancelled = true;
-			minecraft.setScreen(parent);
+			minecraft.gui.setScreen(parent);
 		}).bounds(width / 2 - 50, height / 2 + 40, 100, 20).build());
 		if (started)
 			return;
@@ -88,8 +88,8 @@ public final class HouseGenScreen extends Screen {
 			msg = "Couldn't place the house: " + ex;
 		}
 		BuildController.say(Component.literal(msg).withStyle(ChatFormatting.AQUA));
-		if (minecraft.screen == this)
-			minecraft.setScreen(null);
+		if (minecraft.gui.screen() == this)
+			minecraft.gui.setScreen(null);
 	}
 
 	@Override
@@ -135,7 +135,7 @@ public final class HouseGenScreen extends Screen {
 	@Override
 	public void onClose() {
 		cancelled = true;
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

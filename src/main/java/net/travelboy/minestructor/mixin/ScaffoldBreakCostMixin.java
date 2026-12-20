@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <h2>What</h2>
  * Baritone prices breaking a block on its way as (time to break + {@code blockBreakAdditionalPenalty}) times a
  * per-spot multiplier from its calculation context ({@code CalculationContext.breakCostMultiplierAt}, obfuscated
- * {@code baritone.ca.b(int, int, int, BlockState)} in baritone-api-neoforge 1.18.0: 1, or "impossible" when breaking is
+ * {@code baritone.ca.b(int, int, int, BlockState)} in baritone-api-neoforge 1.18.0 and 1.19.0: 1, or "impossible" when breaking is
  * off). For a spot holding climbing dirt the bot tracks ({@link Scaffold#trackedAt}), the multiplier becomes
  * {@link #SCAFFOLD_MULTIPLIER}: with the penalty of 100, about one block of walking. "Impossible" (breaking
  * switched off, as in the cleanup, where the bot breaks the dirt itself) is left alone.

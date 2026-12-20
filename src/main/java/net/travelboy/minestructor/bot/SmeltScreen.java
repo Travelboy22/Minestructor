@@ -229,9 +229,8 @@ public final class SmeltScreen extends Screen {
 
 		// Amount typing box (shown when you click a number).
 		amountBox = new EditBox(font, 0, 0, 42, 14, Component.literal("Amount"));
-		amountBox.setFilter(s -> s.matches("\\d{0,5}"));
 		amountBox.setVisible(false);
-		amountBox.setResponder(s -> {
+		TextFilter.apply(amountBox, s -> s.matches("\\d{0,5}"), s -> {
 			if (editingRow >= 0 && editingRow < rows.size() && !s.isEmpty()) {
 				Row r = rows.get(editingRow);
 				amounts.put(r.item(), Mth.clamp(Integer.parseInt(s), 0, r.available()));
@@ -289,13 +288,13 @@ public final class SmeltScreen extends Screen {
 		}
 		SurvivalController.smelt(what, BotConfig.smeltWoodFuel, furnacesWanted);
 		if (SurvivalController.isRunning())
-			minecraft.setScreen(null);
+			minecraft.gui.setScreen(null);
 	}
 
 	@Override
 	public void onClose() {
 		stopEditing();
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

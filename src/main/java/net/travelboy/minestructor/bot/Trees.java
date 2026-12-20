@@ -341,7 +341,7 @@ final class Trees {
 		out.add(Items.AZALEA);
 		out.add(Items.FLOWERING_AZALEA);
 		for (Item i : BuiltInRegistries.ITEM)
-			if (i instanceof BlockItem bi && bi.getBlock().defaultBlockState().is(BlockTags.SAPLINGS))
+			if (i instanceof BlockItem bi && bi.getBlock().defaultBlockState().is(net.minecraft.tags.BlockItemTags.SAPLINGS.block()))
 				out.add(i);
 		return out;
 	}

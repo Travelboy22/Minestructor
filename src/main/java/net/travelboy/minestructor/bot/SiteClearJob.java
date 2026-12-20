@@ -315,7 +315,7 @@ final class SiteClearJob {
 	private static void startCollect() {
 		Set<Item> wanted = new HashSet<>(List.of(Items.STICK, Items.APPLE, Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE));
 		for (Item i : BuiltInRegistries.ITEM)
-			if (i instanceof BlockItem bi && (bi.getBlock().defaultBlockState().is(BlockTags.SAPLINGS) || bi.getBlock().defaultBlockState().is(BlockTags.LOGS)))
+			if (i instanceof BlockItem bi && (bi.getBlock().defaultBlockState().is(net.minecraft.tags.BlockItemTags.SAPLINGS.block()) || bi.getBlock().defaultBlockState().is(BlockTags.LOGS)))
 				wanted.add(i);
 		AABB area = new AABB(min.getX(), min.getY(), min.getZ(), max.getX() + 1, max.getY() + 1, max.getZ() + 1).inflate(4, 3, 4);
 		collector = new DropCollector(area, wanted, 400);
@@ -463,7 +463,7 @@ final class SiteClearJob {
 		return s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY)
 				|| s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.SNOW) || s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE)
 				|| s.is(Blocks.FARMLAND) || s.is(Blocks.DIRT_PATH) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.COBBLED_DEEPSLATE) || s.is(Blocks.MOSSY_COBBLESTONE)
-				|| s.is(Blocks.TERRACOTTA) || s.is(BlockTags.COAL_ORES) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES);
+				|| s.is(Blocks.TERRACOTTA) || s.is(net.minecraft.tags.BlockItemTags.COAL_ORES.block()) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES);
 	}
 
 	/** A tree log or stem (not stripped: those are a player's). */

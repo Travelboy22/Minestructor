@@ -2,6 +2,7 @@ package net.travelboy.minestructor.bot;
 
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
+import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalNear;
 
 import net.minecraft.client.Minecraft;
@@ -11,6 +12,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -116,15 +118,15 @@ final class HusbandryJob {
 	/** The kind ("cow"...) of an animal husbandry looks after, or null. */
 	static @Nullable String kindOf(Entity e) {
 		EntityType<?> t = e.getType();
-		if (t == EntityType.COW || t == EntityType.MOOSHROOM)
+		if (t == EntityTypes.COW || t == EntityTypes.MOOSHROOM)
 			return "cow";
-		if (t == EntityType.SHEEP)
+		if (t == EntityTypes.SHEEP)
 			return "sheep";
-		if (t == EntityType.PIG)
+		if (t == EntityTypes.PIG)
 			return "pig";
-		if (t == EntityType.CHICKEN)
+		if (t == EntityTypes.CHICKEN)
 			return "chicken";
-		if (t == EntityType.RABBIT)
+		if (t == EntityTypes.RABBIT)
 			return "rabbit";
 		return null;
 	}
@@ -247,6 +249,8 @@ final class HusbandryJob {
 		}
 		if (stage == Stage.WORK || stage == Stage.COLLECT || stage == Stage.GATES || stage == Stage.COOK || stage == Stage.DEPOSIT)
 			DoorCloser.observe(player, level);
+		// In and around the pens, through the gates only: no dirt steps over the fence (the animals followed over them)
+		BaritoneProfile.penWork(stage == Stage.WORK || stage == Stage.COLLECT || stage == Stage.GATES);
 		if (stage != Stage.WORK || current == null || current.act() != Act.FEED)
 			putAwayFeed(player);
 		switch (stage) {
@@ -334,7 +338,7 @@ final class HusbandryJob {
 	 * it interrupted is planned again afterwards.
 	 */
 	private static boolean shutGatesOnTheWay(Minecraft mc, LocalPlayer player, Level level) {
-		if (mc.screen != null || !DoorCloser.pending())
+		if (mc.gui.screen() != null || !DoorCloser.pending())
 			return false;
 		boolean walking = baritone().getCustomGoalProcess().isActive();
 		if (!DoorCloser.tick(player, level, false, walking))
@@ -456,7 +460,7 @@ final class HusbandryJob {
 		if (current == null) {
 			if (tasks.isEmpty()) {
 				if (BotConfig.husbandWild) {
-					HuntJob.startAt(Set.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP, EntityType.CHICKEN, EntityType.RABBIT), RAW, 8, BaseLayout.center(), 64);
+					HuntJob.startAt(Set.of(EntityTypes.COW, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.CHICKEN, EntityTypes.RABBIT), RAW, 8, BaseLayout.center(), 64);
 					if (HuntJob.isActive()) {
 						stage = Stage.WILD;
 						return;
@@ -508,22 +512,28 @@ final class HusbandryJob {
 		}
 		// Never work from inside an open gateway: it can't shut the gate it's standing in, and the herd walks out past
 		// it. Step on in toward the animal first; the gate is shut behind it once it's clear.
-		if (DoorCloser.inOpenDoorway(player, level)) {
+		BlockPos doorway = DoorCloser.openDoorway(player, level);
+		if (doorway != null) {
+			// Two blocks past the gate on the animal's side, not "near the animal": with the animal just inside,
+			// near it was still the gateway, and it stood there until it gave up ("couldn't get to a sheep").
 			if (!baritone().getCustomGoalProcess().isActive())
-				baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(a.blockPosition(), 1));
+				baritone().getCustomGoalProcess().setGoalAndPath(new GoalBlock(DoorCloser.clearOf(level, doorway, a.position())));
+			return;
+		}
+		Vec3 hit = crosshairHit(player, a, 3.0);
+		if (hit == null) {
+			// Close enough but not clickable (the fence is in the way): walk right up to it, and keep walking. This
+			// used to cancel the walk again on the next tick, so it stood at the fence until it gave up ("couldn't
+			// get to a sheep to shear it").
+			if (!baritone().getCustomGoalProcess().isActive() && ++closeTicks > 20) {
+				closeTicks = 0;
+				baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(a.blockPosition(), 0));
+			}
 			return;
 		}
 		baritone().getPathingBehavior().cancelEverything();
 		if (clickWait > 0) {
 			clickWait--;
-			return;
-		}
-		Vec3 hit = crosshairHit(player, a, 3.0);
-		if (hit == null) {
-			if (++closeTicks > 60) {
-				closeTicks = 0;
-				baritone().getCustomGoalProcess().setGoalAndPath(new GoalNear(a.blockPosition(), 0));
-			}
 			return;
 		}
 		switch (t.act()) {

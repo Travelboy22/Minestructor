@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -214,7 +215,7 @@ final class LightJob {
 		if (level.getBrightness(LightLayer.BLOCK, feet) >= BotConfig.projLightLevel)
 			return false;
 		BlockState below = level.getBlockState(feet.below());
-		if (!below.isValidSpawn(level, feet.below(), EntityType.ZOMBIE))
+		if (!below.isValidSpawn(level, feet.below(), EntityTypes.ZOMBIE))
 			return false;
 		if (!free(level, feet) || !free(level, feet.above()))
 			return false;

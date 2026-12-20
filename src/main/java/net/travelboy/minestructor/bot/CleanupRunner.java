@@ -516,7 +516,7 @@ final class CleanupRunner {
 	 */
 	private static void diagnose(Minecraft mc, LocalPlayer player) {
 		Vec3 at = player.position();
-		if (mc.screen == null || diagAt == null || at.distanceToSqr(diagAt) > 0.04 || removed != diagRemoved) {
+		if (mc.gui.screen() == null || diagAt == null || at.distanceToSqr(diagAt) > 0.04 || removed != diagRemoved) {
 			diagAt = at;
 			diagRemoved = removed;
 			diagTicks = 0;
@@ -530,7 +530,7 @@ final class CleanupRunner {
 		} catch (Throwable ignored) {
 		}
 		MinestructorMod.LOGGER.info("Minestructor cleanup idle with {} open: step {} of {} ({}), breaking {}, walking {} to {}, placing {}, pillar {}, door {}, baritone {}, planning {}",
-				mc.screen.getClass().getSimpleName(), stepIdx + 1, plan == null ? 0 : plan.size(), plan != null && stepIdx < plan.size() ? plan.get(stepIdx) : "-",
+				mc.gui.screen().getClass().getSimpleName(), stepIdx + 1, plan == null ? 0 : plan.size(), plan != null && stepIdx < plan.size() ? plan.get(stepIdx) : "-",
 				handBreaking, mover.busy(), mover.currentGoal(), placing, mover.towering(), DoorAssist.busy(), baritoneOn, capture != null || future != null);
 	}
 

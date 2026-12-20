@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * count is shown). Fields that don't parse are shown in red and Save stays disabled.
  *
  * <h2>Porting notes</h2>
- * {@code EditBox} with {@code setFilter}/{@code setResponder}/{@code setTextColor}; same 26.1 screen
+ * {@code EditBox} with {@link TextFilter}/{@code setResponder}/{@code setTextColor}; same 26.1 screen
  * API as the other screens.
  */
 public final class BaseBoundsScreen extends Screen {
@@ -60,9 +60,8 @@ public final class BaseBoundsScreen extends Screen {
 				int i = row * 3 + c;
 				EditBox e = new EditBox(font, left + 10 + 14 + c * (fw + 6), y, fw - 14, 18, Component.literal("XYZ".charAt(c) + ""));
 				e.setMaxLength(9);
-				e.setFilter(s -> s.isEmpty() || s.equals("-") || s.matches("-?\\d{1,8}"));
 				e.setValue(keep[i]);
-				e.setResponder(s -> validate());
+				TextFilter.apply(e, s -> s.isEmpty() || s.equals("-") || s.matches("-?\\d{1,8}"), s -> validate());
 				fields[i] = e;
 				addRenderableWidget(e);
 			}
@@ -129,7 +128,7 @@ public final class BaseBoundsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.setScreen(parent);
+		minecraft.gui.setScreen(parent);
 	}
 
 	@Override

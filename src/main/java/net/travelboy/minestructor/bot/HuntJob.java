@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -85,7 +86,7 @@ final class HuntJob {
 	 * were gained. Fetches shears from the base chests first if none are carried.
 	 */
 	static void startShearing(Set<Item> items, int count, net.minecraft.world.item.DyeColor color) {
-		start(Set.of(EntityType.SHEEP), items, count);
+		start(Set.of(EntityTypes.SHEEP), items, count);
 		if (stage == Stage.DONE)
 			return;
 		shearing = true;

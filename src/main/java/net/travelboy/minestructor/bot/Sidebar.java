@@ -53,7 +53,7 @@ public final class Sidebar {
 	/** GUI layer callback: draws the construction panel, or the survival panel, or nothing. */
 	public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!BotConfig.showHud || mc.options.hideGui || mc.player == null)
+		if (!BotConfig.showHud || mc.gui.hud.isHidden() || mc.player == null)
 			return;
 		if (ProjectController.showSidebar()) {
 			renderProject(g, mc); // project mode drives the build too, so its panel wins

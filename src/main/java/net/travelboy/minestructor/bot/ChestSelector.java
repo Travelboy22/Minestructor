@@ -187,8 +187,8 @@ public final class ChestSelector {
 			armed = true;
 		if (mc.level == null || mc.player == null)
 			return;
-		boolean menuConstruction = mc.screen instanceof BuilderMenuScreen && BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.CONSTRUCTION;
-		boolean menuSurvival = mc.screen instanceof BuilderMenuScreen && (BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.PROJECT || BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.SURVIVAL) || mc.screen instanceof ProjectScreen;
+		boolean menuConstruction = mc.gui.screen() instanceof BuilderMenuScreen && BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.CONSTRUCTION;
+		boolean menuSurvival = mc.gui.screen() instanceof BuilderMenuScreen && (BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.PROJECT || BuilderMenuScreen.tab() == BuilderMenuScreen.Tab.SURVIVAL) || mc.gui.screen() instanceof ProjectScreen;
 		boolean showConstruction = isActive(Target.CONSTRUCTION) || menuConstruction || BuildController.state() == BuildController.State.RESTOCKING;
 		boolean showBase = isActive(Target.BASE) || isActive(Target.STATIONS) || menuSurvival || BaseMarker.isActive() || SurvivalController.isRunning();
 		try {
@@ -241,7 +241,7 @@ public final class ChestSelector {
 	/** HUD layer: a small hint banner at the top of the screen while selecting. */
 	public static void renderHud(GuiGraphicsExtractor g, DeltaTracker delta) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!active || mc.options.hideGui || mc.player == null)
+		if (!active || mc.gui.hud.isHidden() || mc.player == null)
 			return;
 		switch (target) {
 			case BASE -> drawBanner(g, mc.font, "Selecting base chests: " + BaseData.chestCount() + " selected",
