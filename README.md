@@ -207,7 +207,7 @@ Code layout: `net.travelboy.minestructor.MinestructorMod` is the entry point; ev
 
 ## Branches
 
-One branch per Minecraft version: `26.1.2` and `26.2`. There is no 26.3 build yet because Forgematica has no 26.3 version.
+One branch per Minecraft version: `1.20.1` (Forge), `1.21.1`, `26.1.2` and `26.2` (NeoForge). There is no 26.3 build yet because Forgematica has no 26.3 version.
 
 ## Links
 
