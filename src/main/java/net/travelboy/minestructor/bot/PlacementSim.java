@@ -67,15 +67,26 @@ public final class PlacementSim {
 	 */
 	static @Nullable Boolean forcedSneak;
 
+	/** A placement context with a fixed sneak state. A named class, not an anonymous one: javac 17 rejects the anonymous
+	 * subclass when the superclass constructor's parameter names clash with its synthetic ones. */
+	private static final class SneakContext extends BlockPlaceContext {
+		private final boolean sneaking;
+
+		SneakContext(Level level, LocalPlayer player, ItemStack stack, BlockHitResult hit, boolean sneaking) {
+			super(level, player, InteractionHand.MAIN_HAND, stack, hit);
+			this.sneaking = sneaking;
+		}
+
+		@Override
+		public boolean isSecondaryUseActive() {
+			return sneaking;
+		}
+	}
+
 	public static @Nullable BlockState predict(Level level, LocalPlayer player, BlockItem item, ItemStack stack, BlockHitResult hit, BlockPos target) {
 		Boolean forced = forcedSneak;
 		BlockPlaceContext ctx = forced == null ? new BlockPlaceContext(level, player, InteractionHand.MAIN_HAND, stack, hit)
-				: new BlockPlaceContext(level, player, InteractionHand.MAIN_HAND, stack, hit) {
-					@Override
-					public boolean isSecondaryUseActive() {
-						return forced;
-					}
-				};
+				: new SneakContext(level, player, stack, hit, forced);
 		if (!ctx.canPlace())
 			return null;
 		BlockPlaceContext updated = item.updatePlacementContext(ctx);
